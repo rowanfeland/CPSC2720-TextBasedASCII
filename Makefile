@@ -99,7 +99,7 @@ ${GTEST}: ${GTEST_DIR} ${SRC_DIR} clean-exec
 # compilation for making the project
 # using the files in include, src, and src/project, but not test
 ${COMPILE}: ${SRC_DIR} ${PROJECT_SRC_DIR} clean-exec
-	${CXX} ${CXXVERSION} -o ${PROJECT} ${INCLUDE} \
+	${CXX} ${CXXVERSION} -o ${COMPILE} ${INCLUDE} \
 	${SRC_DIR}/*.cpp ${PROJECT_SRC_DIR}/*.cpp
 
 compileProject: ${COMPILE}
