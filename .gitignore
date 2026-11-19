@@ -10,10 +10,11 @@
 
 # Executable files as they appear in different OSes 
 *.exe
-/test_game
-/game
+test_game
+play_game
 
 # Temporary files
+*autosave*
 *~
 include/*~
 test/*~
@@ -65,4 +66,4 @@ obj/
 .settings
 
 # VS code files
-.vscode
+# .vscode

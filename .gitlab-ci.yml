@@ -32,6 +32,13 @@ staticAnalysis:
    script:
       - make static
 
+dockerBuildCheck:
+   stage: quality
+   script:
+      - make dockerBuild
+   tags:
+      - "docker"
+
 buildTests:
    stage: build
    script:
