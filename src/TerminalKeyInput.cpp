@@ -12,6 +12,8 @@ namespace {
 
 /** How long to wait for the rest of an escape sequence, in milliseconds. */
 const int kEscapeWaitMs = 30;
+/** How long to wait for a key before redrawing anyway (time keeps moving). */
+const int kIdleRedrawMs = 1000;
 
 bool byteReady(int waitMs) {
   pollfd fd;
@@ -28,8 +30,8 @@ Key TerminalKeyInput::readKey() {
     if (RawTerminal::takeResize()) {
       return Key(KeyType::None);  // redraw at the new size
     }
-    if (!decoder_.pending() && !byteReady(-1)) {
-      continue;  // woken by a signal (e.g. resize)
+    if (!decoder_.pending() && !byteReady(kIdleRedrawMs)) {
+      return Key(KeyType::None);  // idle or resized: redraw
     }
     if (decoder_.pending() && !byteReady(kEscapeWaitMs)) {
       std::vector<Key> flushed = decoder_.flush();

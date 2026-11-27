@@ -25,6 +25,7 @@
 #include "SceneRenderer.hpp"
 #include "TerminalKeyInput.hpp"
 #include "TerminalScreen.hpp"
+#include "TimeSource.hpp"
 #include "World.hpp"
 #include "WorldBuilder.hpp"
 #include "WorldFiles.hpp"
@@ -61,6 +62,8 @@ int main(int argc, char** argv) {
     TerminalKeyInput keys;
     ExteriorGame game(map, *world, player, state, registry, keys, screen, plain);
     game.setScenes(&scenes);
+    SteadyTimeSource realTime;
+    game.setTimeSource(&realTime);
     try {
       game.run();
     } catch (const std::exception& e) {

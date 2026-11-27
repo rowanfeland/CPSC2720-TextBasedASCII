@@ -324,6 +324,71 @@ void loadSprites(const std::string& dir, WorldMap& map, std::ostream& warn) {
 
 }  // namespace
 
+namespace {
+
+bool toClockTime(const std::string& s, int& out) {
+  if (s.size() != 5 || s[2] != ':') {
+    return false;
+  }
+  int h = 0;
+  int m = 0;
+  if (!toInt(s.substr(0, 2), h) || !toInt(s.substr(3, 2), m) || h < 0 ||
+      h > 23 || m < 0 || m > 59) {
+    return false;
+  }
+  out = h * 60 + m;
+  return true;
+}
+
+bool applySetting(const std::string& line, WorldSettings& s) {
+  std::istringstream in(line);
+  std::string name;
+  std::string value;
+  std::string extra;
+  if (!(in >> name >> value) || (in >> extra)) {
+    return false;
+  }
+  if (name == "start_time") {
+    return toClockTime(value, s.startMinutes);
+  }
+  if (name == "night_ends") {
+    return toClockTime(value, s.nightEndsMinutes);
+  }
+  if (name == "minutes_per_real_minute") {
+    double speed = 0;
+    if (!toDouble(value, speed) || speed <= 0) {
+      return false;
+    }
+    s.minutesPerRealMinute = speed;
+    return true;
+  }
+  return false;
+}
+
+}  // namespace
+
+int parseSettings(const std::string& text, WorldMap& map, std::ostream& warn) {
+  const std::vector<std::string> lines = splitLines(text);
+  WorldSettings settings = map.settings();
+  int applied = 0;
+  for (std::vector<std::string>::size_type i = 0; i < lines.size(); ++i) {
+    if (isSkippable(lines[i])) {
+      continue;
+    }
+    WorldSettings attempt = settings;
+    if (applySetting(lines[i], attempt)) {
+      settings = attempt;
+      ++applied;
+    } else {
+      warn << "world.txt line " << (i + 1)
+           << " skipped: expected start_time HH:MM, night_ends HH:MM or "
+              "minutes_per_real_minute N\n";
+    }
+  }
+  map.setSettings(settings);
+  return applied;
+}
+
 void validateWorld(WorldMap& map, std::ostream& warn) {
   const std::vector<BuildingDef>& buildings = map.buildings();
   for (std::vector<BuildingDef>::size_type i = 0; i < buildings.size(); ++i) {
@@ -366,6 +431,11 @@ WorldMap loadWorld(const std::string& dir, std::ostream& warn) {
     warn << "The start in " << dir
          << "/town.map is blocked; using a small built-in street.\n";
     return defaultWorld();
+  }
+  if (readFile(dir + "/world.txt", text)) {
+    parseSettings(text, map, warn);
+  } else {
+    warn << "Missing " << dir << "/world.txt\n";
   }
   SkyModel sky;
   if (sky.load(dir + "/sky.txt", warn)) {

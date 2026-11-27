@@ -98,6 +98,41 @@ TEST(WorldFilesTest, BlockedStartFallsBack) {
   EXPECT_FALSE(map.isBlocked(map.start().x, map.start().y));
 }
 
+TEST(WorldFilesTest, ParsesSettings) {
+  WorldMap map;
+  std::ostringstream warn;
+  EXPECT_EQ(3, parseSettings("# comment\n"
+                             "start_time 06:15\n"
+                             "night_ends 03:30\n"
+                             "minutes_per_real_minute 45\n",
+                             map, warn));
+  EXPECT_EQ("", warn.str());
+  EXPECT_EQ(6 * 60 + 15, map.settings().startMinutes);
+  EXPECT_EQ(3 * 60 + 30, map.settings().nightEndsMinutes);
+  EXPECT_DOUBLE_EQ(45.0, map.settings().minutesPerRealMinute);
+}
+
+TEST(WorldFilesTest, MalformedSettingSkipped) {
+  WorldMap map;
+  std::ostringstream warn;
+  EXPECT_EQ(0, parseSettings("start_time 7pm\n"
+                             "minutes_per_real_minute fast\n"
+                             "minutes_per_real_minute -5\n"
+                             "colour blue\n",
+                             map, warn));
+  EXPECT_NE(std::string::npos, warn.str().find("line 4"));
+  EXPECT_EQ(17 * 60 + 30, map.settings().startMinutes);  // defaults kept
+  EXPECT_DOUBLE_EQ(30.0, map.settings().minutesPerRealMinute);
+}
+
+TEST(WorldFilesTest, ShippedSettings) {
+  std::ostringstream warn;
+  WorldMap map = loadWorld("data/world", warn);
+  EXPECT_EQ("", warn.str());
+  EXPECT_DOUBLE_EQ(30.0, map.settings().minutesPerRealMinute);
+  EXPECT_EQ(4 * 60, map.settings().nightEndsMinutes);
+}
+
 TEST(WorldFilesTest, MissingDirFallsBack) {
   std::ostringstream warn;
   WorldMap map = loadWorld("test/data/no-such-world", warn);

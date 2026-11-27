@@ -20,6 +20,7 @@
 #include "Key.hpp"
 #include "Player.hpp"
 #include "SceneLibrary.hpp"
+#include "TimeSource.hpp"
 #include "World.hpp"
 #include "WorldMap.hpp"
 
@@ -80,6 +81,15 @@ class ExteriorGame {
   /** @brief True while you are inside a location screen. */
   bool isInside() const;
 
+  /**
+   * @brief Real clock that drives the game clock (nullptr = time only
+   * moves with "wait"). Must outlive the game.
+   */
+  void setTimeSource(ITimeSource* time);
+
+  /** @brief Moves the game clock to match real time passed since last call. */
+  void tick();
+
   /** @brief Pictures for location screens (nullptr = placeholders). */
   void setScenes(const SceneLibrary* scenes);
 
@@ -92,6 +102,7 @@ class ExteriorGame {
  private:
   void walk(double direction);
   void passTime(int minutes);
+  std::string waitAnHour();
   std::string enterDoor(const std::string& place);
   std::string leaveBuilding();
   std::string runInside(const std::string& typed);
@@ -115,6 +126,10 @@ class ExteriorGame {
   GameClock clock_;
   bool inside_;
   bool tooSmall_;
+  ITimeSource* time_;
+  bool timeStarted_;
+  double lastSeconds_;
+  double carryMinutes_;
   const BuildingDef* entry_;
   const SceneLibrary* scenes_;
   std::string pictureKey_;

@@ -55,6 +55,19 @@ struct Prop {
   bool blocking;       ///< Whether it stops the player.
 };
 
+/** @brief Settings from world.txt: start time, night end, clock speed. */
+struct WorldSettings {
+  int startMinutes;              ///< When the game starts (minute of day).
+  int nightEndsMinutes;          ///< The clock stops here (minute of day).
+  double minutesPerRealMinute;   ///< Game minutes per real minute.
+
+  /** @brief Defaults: 17:30 start, stop at 04:00, 30x speed. */
+  WorldSettings()
+      : startMinutes(17 * 60 + 30),
+        nightEndsMinutes(4 * 60),
+        minutesPerRealMinute(30.0) {}
+};
+
 /** @brief Blocking props stop the player within this distance. */
 const double kPropRadius = 0.3;
 
@@ -133,6 +146,12 @@ class WorldMap {
   /** @brief The sprite with this name, or nullptr. */
   const Sprite* sprite(const std::string& name) const;
 
+  /** @brief Replaces the world settings. */
+  void setSettings(const WorldSettings& s);
+
+  /** @brief Start time, night end and clock speed. */
+  const WorldSettings& settings() const;
+
   /** @brief Replaces the sky keyframes. */
   void setSky(const SkyModel& sky);
 
@@ -149,6 +168,7 @@ class WorldMap {
   std::vector<Prop> props_;
   std::map<std::string, Sprite> sprites_;
   SkyModel sky_;
+  WorldSettings settings_;
 };
 
 #endif  // WORLDMAP_HPP_INCLUDED

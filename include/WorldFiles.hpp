@@ -39,6 +39,13 @@ int parseZones(const std::string& text, WorldMap& map, std::ostream& warn);
 int parseProps(const std::string& text, WorldMap& map, std::ostream& warn);
 
 /**
+ * @brief Reads world.txt: "start_time HH:MM", "night_ends HH:MM",
+ * "minutes_per_real_minute N". Unknown or bad lines are skipped.
+ * @return Number of settings applied.
+ */
+int parseSettings(const std::string& text, WorldMap& map, std::ostream& warn);
+
+/**
  * @brief Checks a loaded world: doors on blocked tiles are turned off
  * (with a warning naming the building).
  */

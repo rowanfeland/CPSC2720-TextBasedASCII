@@ -24,6 +24,7 @@ namespace {
 
 const double kPi = 3.14159265358979323846;
 const char kTooSmall[] = "Make the terminal bigger (80 x 24 or more).";
+const char kLate[] = "It's 4 a.m. You should get some sleep.";
 const char kIndoors[] = "You're indoors. Type leave to go back outside.";
 const char kInsideHelp[] =
     "Type commands, then press Enter.\n"
@@ -112,8 +113,13 @@ ExteriorGame::ExteriorGame(const WorldMap& map, World& world, Player& player,
       plain_(plain),
       camera_(map.start().x, map.start().y, kPi),
       horse_(map.start(), true),
+      clock_(map.settings().startMinutes, map.settings().nightEndsMinutes),
       inside_(false),
       tooSmall_(false),
+      time_(nullptr),
+      timeStarted_(false),
+      lastSeconds_(0),
+      carryMinutes_(0),
       entry_(nullptr),
       scenes_(nullptr),
       previous_(0, 0) {
@@ -121,10 +127,33 @@ ExteriorGame::ExteriorGame(const WorldMap& map, World& world, Player& player,
 }
 
 void ExteriorGame::run() {
+  tick();
   draw();
   while (handleKey(keys_.readKey())) {
+    tick();
     draw();
   }
+}
+
+void ExteriorGame::setTimeSource(ITimeSource* time) {
+  time_ = time;
+  timeStarted_ = false;
+}
+
+void ExteriorGame::tick() {
+  if (time_ == nullptr) {
+    return;
+  }
+  const double now = time_->seconds();
+  if (timeStarted_) {
+    carryMinutes_ +=
+        (now - lastSeconds_) * map_.settings().minutesPerRealMinute / 60.0;
+    const int whole = static_cast<int>(carryMinutes_);
+    carryMinutes_ -= whole;
+    passTime(whole);
+  }
+  lastSeconds_ = now;
+  timeStarted_ = true;
 }
 
 bool ExteriorGame::handleKey(const Key& key) {
@@ -198,19 +227,12 @@ std::string ExteriorGame::runCommand(const std::string& line) {
   }
   const std::string first = CommandParser::parse(typed).verb;
   if (first == "wait") {
-    passTime(kWaitMinutes);
-    return "You wait. Time passes.";
+    return waitAnHour();
   }
   if (first == "mount" || first == "ride" || first == "dismount") {
-    const bool wasMounted = horse_.isMounted();
     const Point2 here(camera_.x(), camera_.y());
-    const std::string result =
-        first == "dismount" ? horse_.dismount(map_, here, camera_.angle())
-                            : horse_.mount(here);
-    if (horse_.isMounted() != wasMounted) {
-      passTime(kActionMinutes);
-    }
-    return result;
+    return first == "dismount" ? horse_.dismount(map_, here, camera_.angle())
+                               : horse_.mount(here);
   }
   if (cmd.verb == "quit") {
     state_.requestQuit();
@@ -220,12 +242,7 @@ std::string ExteriorGame::runCommand(const std::string& line) {
   if (command == nullptr) {
     return "I don't understand \"" + typed + "\". Type help.";
   }
-  const std::string result = command->execute(cmd, player_, state_);
-  if (result.compare(0, 6, "Taken:") == 0 ||
-      result.compare(0, 8, "Dropped:") == 0) {
-    passTime(kActionMinutes);
-  }
-  return result;
+  return command->execute(cmd, player_, state_);
 }
 
 void ExteriorGame::draw() {
@@ -296,7 +313,6 @@ std::string ExteriorGame::enterDoor(const std::string& place) {
   inside_ = true;
   entry_ = door;
   pictureKey_.clear();
-  passTime(kActionMinutes);
   return "";
 }
 
@@ -308,7 +324,6 @@ std::string ExteriorGame::leaveBuilding() {
   }
   previous_ = FrameBuffer(0, 0);
   updateRoom();
-  passTime(kActionMinutes);
   return "You step back outside.";
 }
 
@@ -324,8 +339,7 @@ std::string ExteriorGame::runInside(const std::string& typed) {
     return leaveBuilding();
   }
   if (first == "wait") {
-    passTime(kWaitMinutes);
-    return "You wait. Time passes.";
+    return waitAnHour();
   }
   if (first == "mount" || first == "ride" || first == "dismount") {
     return "Your horse is waiting outside.";
@@ -344,14 +358,9 @@ std::string ExteriorGame::runInside(const std::string& typed) {
   }
   const Room* before = player_.getCurrentRoom();
   const std::string result = command->execute(cmd, player_, state_);
-  if (player_.getCurrentRoom() != before) {
-    if (isOutdoorRoom(player_.getCurrentRoom())) {
-      return leaveBuilding();
-    }
-    passTime(kActionMinutes);
-  } else if (result.compare(0, 6, "Taken:") == 0 ||
-             result.compare(0, 8, "Dropped:") == 0) {
-    passTime(kActionMinutes);
+  if (player_.getCurrentRoom() != before &&
+      isOutdoorRoom(player_.getCurrentRoom())) {
+    return leaveBuilding();
   }
   return result;
 }
@@ -404,16 +413,25 @@ void ExteriorGame::drawInside(int cols, int rows) {
 }
 
 void ExteriorGame::walk(double direction) {
-  if (camera_.step(map_, direction * kWalkStep * horse_.speedFactor())) {
-    passTime(kStepMinutes);
-  }
+  camera_.step(map_, direction * kWalkStep * horse_.speedFactor());
   horse_.follow(Point2(camera_.x(), camera_.y()));
   updateRoom();
 }
 
 void ExteriorGame::passTime(int minutes) {
+  if (minutes <= 0 || clock_.atLimit()) {
+    return;
+  }
   const int midnights = clock_.advance(minutes);
   state_.setDay(state_.getDay() + midnights);
+  if (clock_.atLimit()) {
+    message_ = kLate;
+  }
+}
+
+std::string ExteriorGame::waitAnHour() {
+  passTime(kWaitMinutes);
+  return clock_.atLimit() ? kLate : "You wait. Time passes.";
 }
 
 const std::string& ExteriorGame::inputLine() const { return input_; }

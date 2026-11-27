@@ -19,6 +19,7 @@ is at `x + 0.5, y + 0.5`.
 | `props.txt` | Things standing in the world: headstones, cacti, barrels, the wagon |
 | `sprites/*.txt` | The pixel art for those things, and for your horse |
 | `sky.txt` | Sky colour and light through the day and night |
+| `world.txt` | Start time, when the night ends, how fast game time runs |
 
 ---
 
@@ -136,6 +137,16 @@ wrapping around midnight. `horizon_rgb` is also the colour of distance haze.
 lamplight. Below 0.6, stars start to come out. The sun crosses the sky from
 06:00 to 19:00; the moon crosses it overnight.
 
-The game starts at 17:30. A step costs 2 minutes, an action (`take`, `enter`,
-`mount`, ...) costs 5, and `wait` costs 60. Turning, `look`, `help` and
-`inventory` are free.
+---
+
+## `world.txt`
+
+```
+start_time 17:30               <- when the game starts
+night_ends 04:00               <- the clock stops here ("You should get some sleep.")
+minutes_per_real_minute 30     <- game minutes that pass per real minute
+```
+
+Game time runs in real time while you play, whether you move or not: at 30,
+sunset to 04:00 takes about 20 real minutes. Walking and typing commands cost
+no time. `wait` skips an hour, but never past `night_ends`.

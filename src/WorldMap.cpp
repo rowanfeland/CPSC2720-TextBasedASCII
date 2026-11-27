@@ -152,6 +152,10 @@ void WorldMap::addSprite(const std::string& name, const Sprite& s) {
 
 void WorldMap::setSky(const SkyModel& sky) { sky_ = sky; }
 
+void WorldMap::setSettings(const WorldSettings& s) { settings_ = s; }
+
+const WorldSettings& WorldMap::settings() const { return settings_; }
+
 const SkyModel& WorldMap::sky() const { return sky_; }
 
 const Sprite* WorldMap::sprite(const std::string& name) const {

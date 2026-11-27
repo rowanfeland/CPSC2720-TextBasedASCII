@@ -14,6 +14,7 @@
 #include "LockedRoom.hpp"
 #include "Player.hpp"
 #include "Room.hpp"
+#include "TimeSource.hpp"
 #include "SceneKind.hpp"
 #include "World.hpp"
 #include "WorldBuilder.hpp"
@@ -250,29 +251,73 @@ TEST(ExteriorGameTest, MountNeedsHorseNearby) {
   EXPECT_TRUE(again->horse().isMounted());
 }
 
-TEST(ExteriorGameTest, TimePassesWhenYouAct) {
+namespace {
+
+/** A clock that moves forward a fixed amount every time it is read. */
+class SteppingTime : public ITimeSource {
+ public:
+  explicit SteppingTime(double step) : now_(0), step_(step) {}
+  double seconds() override {
+    const double t = now_;
+    now_ += step_;
+    return t;
+  }
+
+ private:
+  double now_;
+  double step_;
+};
+
+}  // namespace
+
+TEST(ExteriorGameTest, StepsAndActionsAreFree) {
   Harness h;
-  ExteriorGame* g = h.play(join({Key(KeyType::Up), Key(KeyType::Left)}, typed("look")));
-  EXPECT_EQ("17:32", g->clock().format());  // step 2, turn and look free
-  Harness w;
-  ExteriorGame* waited = w.play(typed("wait"));
-  EXPECT_EQ("18:30", waited->clock().format());
-  EXPECT_NE(std::string::npos, w.screen.all().find("18:30"));
-  Harness d;
-  ExteriorGame* dismounted = d.play(typed("dismount"));
-  EXPECT_EQ("17:35", dismounted->clock().format());
+  ExteriorGame* g = h.play(join({Key(KeyType::Up), Key(KeyType::Left)},
+                                join(typed("look"), typed("dismount"))));
+  EXPECT_EQ("17:30", g->clock().format());  // no time source: time stands still
 }
 
-TEST(ExteriorGameTest, BlockedStepCostsNothing) {
+TEST(ExteriorGameTest, RealTimeMovesTheClock) {
   Harness h;
-  // Turn to face the open desert edge east and walk until blocked by the map edge.
-  std::vector<Key> keys = repeat(KeyType::Right, 12);  // 180 degrees: face east
-  keys = join(keys, repeat(KeyType::Up, 8));           // reach and settle at the edge
+  SteppingTime time(2.0);  // 2 real seconds per tick
+  h.keySource.reset(new FakeKeys(repeat(KeyType::None, 10)));
+  ExteriorGame g(h.map, *h.world, h.player, h.state, h.registry, *h.keySource,
+                 h.screen, false);
+  g.setTimeSource(&time);
+  g.run();
+  // 30 game minutes per real minute: 2 s -> 1 game minute, 10 ticks.
+  EXPECT_EQ("17:40", g.clock().format());
+  EXPECT_NE(std::string::npos, h.screen.all().find("17:40"));
+}
+
+TEST(ExteriorGameTest, WaitSkipsAnHour) {
+  Harness h;
+  ExteriorGame* g = h.play(typed("wait"));
+  EXPECT_EQ("18:30", g->clock().format());
+  EXPECT_NE(std::string::npos, h.screen.all().find("18:30"));
+}
+
+TEST(ExteriorGameTest, ClockStopsAtFourWithMessage) {
+  Harness h;
+  std::vector<Key> keys;
+  for (int i = 0; i < 12; ++i) {
+    keys = join(keys, typed("wait"));
+  }
   ExteriorGame* g = h.play(keys);
-  const std::string after = g->clock().format();
-  Harness again;
-  keys = join(keys, repeat(KeyType::Up, 5));           // bump the edge
-  EXPECT_EQ(after, again.play(keys)->clock().format());
+  EXPECT_EQ("04:00", g->clock().format());
+  EXPECT_EQ("It's 4 a.m. You should get some sleep.", g->lastMessage());
+}
+
+TEST(ExteriorGameTest, RealTimeStopsAtFour) {
+  Harness h;
+  SteppingTime time(600.0);  // 10 real minutes per tick = 5 game hours
+  h.keySource.reset(new FakeKeys(repeat(KeyType::None, 6)));
+  ExteriorGame g(h.map, *h.world, h.player, h.state, h.registry, *h.keySource,
+                 h.screen, false);
+  g.setTimeSource(&time);
+  g.run();
+  EXPECT_EQ("04:00", g.clock().format());
+  EXPECT_NE(std::string::npos, h.screen.all().find("get some sleep"));
 }
 
 TEST(ExteriorGameTest, WaitingPastMidnightAdvancesDay) {
