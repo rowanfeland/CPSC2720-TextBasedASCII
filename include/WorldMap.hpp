@@ -41,6 +41,8 @@ struct BuildingDef {
   char facing;         ///< Front wall faces 'N', 'S', 'E' or 'W'.
   bool balcony = false;  ///< Railed balcony over the boardwalk, each upper storey.
   bool porch = false;    ///< Porch roof on posts over the boardwalk.
+  double signStart = 0;   ///< Where the front wall starts (u, in tiles).
+  double signLength = 0;  ///< Front wall length; 0 = no lettering on the sign.
 };
 
 /** @brief A flat slab hanging over a tile: a porch roof or balcony floor. */
@@ -155,6 +157,18 @@ class WorldMap {
   /** @brief The sprite with this name, or nullptr. */
   const Sprite* sprite(const std::string& name) const;
 
+  /** @brief Adds or replaces a named surface texture (e.g. "planks"). */
+  void addTexture(const std::string& name, const Sprite& t);
+
+  /** @brief The texture with this name, or nullptr (use the built-in look). */
+  const Sprite* texture(const std::string& name) const;
+
+  /** @brief Copies every texture from another map (used for interiors). */
+  void copyTextures(const WorldMap& from);
+
+  /** @brief Records where building i's front wall runs, for its sign text. */
+  void setSignSpan(std::size_t i, double start, double length);
+
   /** @brief Replaces the world settings. */
   void setSettings(const WorldSettings& s);
 
@@ -185,6 +199,7 @@ class WorldMap {
   std::vector<Zone> zones_;
   std::vector<Prop> props_;
   std::map<std::string, Sprite> sprites_;
+  std::map<std::string, Sprite> textures_;
   SkyModel sky_;
   WorldSettings settings_;
   std::vector<std::vector<Overhang> > overhangs_;

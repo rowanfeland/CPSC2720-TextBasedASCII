@@ -141,16 +141,39 @@ void drawMountains(const RenderInput& in, FrameBuffer& f, double horizon) {
   }
 }
 
+/** Ground textures by Ground value (nullptr = the built-in look). */
+struct GroundTextures {
+  const Sprite* byKind[7];
+
+  explicit GroundTextures(const WorldMap& map) {
+    static const char* names[] = {"sand",  "street", "boardwalk", "grass",
+                                  "salt",  "floor",  "stairwell"};
+    for (int i = 0; i < 7; ++i) {
+      byKind[i] = map.texture(names[i]);
+    }
+  }
+
+  Rgb colour(Ground g, double wx, double wy) const {
+    const Sprite* t = byKind[static_cast<int>(g)];
+    Rgb c;
+    if (t != nullptr && textureTexel(*t, wx, wy, Rgb(), Rgb(), c)) {
+      return c;
+    }
+    return groundColour(g, wx, wy);
+  }
+};
+
 void drawGround(const RenderInput& in, FrameBuffer& f, double horizon,
                 double focal) {
   const int w = f.width();
+  const GroundTextures textures(*in.map);
   for (int y = static_cast<int>(horizon); y < f.height(); ++y) {
     const double dist = in.eyeHeight * focal / (y - horizon + 0.5);
     for (int x = 0; x < w; ++x) {
       const double cx = 2.0 * x / w - 1.0;
       const double wx = in.cam.x() + dist * (in.cam.dirX() + in.cam.planeX() * cx);
       const double wy = in.cam.y() + dist * (in.cam.dirY() + in.cam.planeY() * cx);
-      const Rgb c = scale(groundColour(in.map->groundAt(wx, wy), wx, wy),
+      const Rgb c = scale(textures.colour(in.map->groundAt(wx, wy), wx, wy),
                           in.sky.light);
       f.set(x, y, mix(c, in.sky.horizon, fogAmount(dist)));
     }
@@ -359,6 +382,7 @@ void drawWallColumn(const RenderInput& in, FrameBuffer& f,
     const double top = bottom - hit->height * line;
     const double u = side == 0 ? py + perp * rdy : px + perp * rdx;
     const bool facade = isFacade(*hit, side, rdx, rdy);
+    const Sprite* texture = map.texture(textureName(hit->style));
     const double fog = fogAmount(perp);
     const int from = std::max(0, static_cast<int>(std::ceil(top)));
     const int to = std::min(static_cast<int>(clipBottom),
@@ -369,7 +393,7 @@ void drawWallColumn(const RenderInput& in, FrameBuffer& f,
       }
       const double v = (bottom - y - 0.5) / line;
       bool glows = false;
-      Rgb c = wallTexel(*hit, u, v, facade, night, glows);
+      Rgb c = wallTexel(*hit, u, v, facade, night, glows, texture);
       if (!facade) {
         c = scale(c, kSideShade);
       }

@@ -310,10 +310,12 @@ int parseProps(const std::string& text, WorldMap& map, std::ostream& warn) {
 
 namespace {
 
-void loadSprites(const std::string& dir, WorldMap& map, std::ostream& warn) {
+/** Reads every .txt picture in dir as a sprite (or, if textures, a texture). */
+void loadPictures(const std::string& dir, const std::string& label,
+                  bool textures, WorldMap& map, std::ostream& warn) {
   DIR* folder = opendir(dir.c_str());
   if (folder == nullptr) {
-    warn << "Missing sprite folder " << dir << "\n";
+    warn << "Missing " << label << " folder " << dir << "\n";
     return;
   }
   const std::string ext = ".txt";
@@ -326,10 +328,15 @@ void loadSprites(const std::string& dir, WorldMap& map, std::ostream& warn) {
     std::string text;
     Sprite sprite;
     std::string why;
+    const std::string name = file.substr(0, file.size() - ext.size());
     if (readFile(dir + "/" + file, text) && parseSprite(text, sprite, why)) {
-      map.addSprite(file.substr(0, file.size() - ext.size()), sprite);
+      if (textures) {
+        map.addTexture(name, sprite);
+      } else {
+        map.addSprite(name, sprite);
+      }
     } else {
-      warn << "sprites/" << file << " skipped: " << why << "\n";
+      warn << label << "/" << file << " skipped: " << why << "\n";
     }
   }
   closedir(folder);
@@ -517,6 +524,15 @@ void addPorches(WorldMap& map) {
   }
 }
 
+void measureSigns(WorldMap& map) {
+  const std::vector<BuildingDef>& buildings = map.buildings();
+  for (std::vector<BuildingDef>::size_type i = 0; i < buildings.size(); ++i) {
+    const Rect fp = map.footprint(buildings[i].letter);
+    const bool alongX = buildings[i].facing == 'N' || buildings[i].facing == 'S';
+    map.setSignSpan(i, alongX ? fp.x : fp.y, alongX ? fp.width : fp.height);
+  }
+}
+
 WorldMap loadWorld(const std::string& dir, std::ostream& warn) {
   WorldMap map;
   std::string text;
@@ -540,9 +556,11 @@ WorldMap loadWorld(const std::string& dir, std::ostream& warn) {
   } else {
     warn << "Missing " << dir << "/props.txt\n";
   }
-  loadSprites(dir + "/sprites", map, warn);
+  loadPictures(dir + "/sprites", "sprites", false, map, warn);
+  loadPictures(dir + "/textures", "textures", true, map, warn);
   validateWorld(map, warn);
   addPorches(map);
+  measureSigns(map);
   if (map.isBlocked(map.start().x, map.start().y)) {
     warn << "The start in " << dir
          << "/town.map is blocked; using a small built-in street.\n";

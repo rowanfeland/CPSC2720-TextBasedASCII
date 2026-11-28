@@ -6,6 +6,7 @@
 #define WALLTEXTURES_HPP_INCLUDED
 
 #include "Rgb.hpp"
+#include "Sprite.hpp"
 #include "WorldMap.hpp"
 
 /** @brief Height of one storey in tiles (one row of windows each). */
@@ -46,9 +47,21 @@ bool railTexel(double u, double v, Rgb& out);
  * @param night True after dark: some windows glow.
  * @param glows Set true when the texel gives off its own light (lit window),
  *              so the caller should not darken it.
+ * @param texture The wall's texture from data/world/textures (nullptr = the
+ *                built-in look). Doors, windows and signs go on top of it.
  */
 Rgb wallTexel(const BuildingDef& b, double u, double v, bool facade, bool night,
-              bool& glows);
+              bool& glows, const Sprite* texture = nullptr);
+
+/** @brief Name of the texture file a wall style uses ("mine" uses "rock"). */
+std::string textureName(const std::string& style);
+
+/**
+ * @brief True where the 3 x 5 pixel font draws ink for character c at
+ * (col, row); col 0-2, row 0-4 from the top. Letters are upper-cased;
+ * unknown characters are blank.
+ */
+bool fontInk(char c, int col, int row);
 
 /** @brief Definition used for '#' rock tiles (the northern hills). */
 const BuildingDef& rockWall();

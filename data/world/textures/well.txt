@@ -1,0 +1,16 @@
+# PLACEHOLDER TEXTURE - provisional art, made to be redrawn.
+# Edit the pixel rows below (see README.md in this folder).
+
+# well: stone blocks
+size 1.0 0.5
+A = base 1.0
+B = base 0.85
+D = base 0.6
+DDDDDDDDDDDDDDDD
+DAAABAABDABABBAA
+DBAAAAAADBAABBAA
+DAAAAABBDAAAAAAA
+DDDDDDDDDDDDDDDD
+AAAADAAAAABADAAA
+BAAADAAAAAAADAAA
+BAAADAAAABAADBBA

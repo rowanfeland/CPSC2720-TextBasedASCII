@@ -1,9 +1,12 @@
 #include "WallTextures.hpp"
 
+#include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <string>
 
 #include "Rgb.hpp"
+#include "Sprite.hpp"
 #include "WorldMap.hpp"
 
 namespace {
@@ -101,9 +104,97 @@ Rgb plankBase(const BuildingDef& b, double u, double v) {
   return c;
 }
 
+/** 3 x 5 glyphs: each row is 3 bits, top row first ('#' = ink). */
+struct Glyph {
+  char c;
+  const char* rows[5];
+};
+
+const Glyph kFont[] = {
+    {'A', {".#.", "#.#", "###", "#.#", "#.#"}},
+    {'B', {"##.", "#.#", "##.", "#.#", "##."}},
+    {'C', {".##", "#..", "#..", "#..", ".##"}},
+    {'D', {"##.", "#.#", "#.#", "#.#", "##."}},
+    {'E', {"###", "#..", "##.", "#..", "###"}},
+    {'F', {"###", "#..", "##.", "#..", "#.."}},
+    {'G', {".##", "#..", "#.#", "#.#", ".##"}},
+    {'H', {"#.#", "#.#", "###", "#.#", "#.#"}},
+    {'I', {"###", ".#.", ".#.", ".#.", "###"}},
+    {'J', {"..#", "..#", "..#", "#.#", ".#."}},
+    {'K', {"#.#", "#.#", "##.", "#.#", "#.#"}},
+    {'L', {"#..", "#..", "#..", "#..", "###"}},
+    {'M', {"#.#", "###", "###", "#.#", "#.#"}},
+    {'N', {"##.", "#.#", "#.#", "#.#", "#.#"}},
+    {'O', {".#.", "#.#", "#.#", "#.#", ".#."}},
+    {'P', {"##.", "#.#", "##.", "#..", "#.."}},
+    {'Q', {".#.", "#.#", "#.#", "##.", ".##"}},
+    {'R', {"##.", "#.#", "##.", "#.#", "#.#"}},
+    {'S', {".##", "#..", ".#.", "..#", "##."}},
+    {'T', {"###", ".#.", ".#.", ".#.", ".#."}},
+    {'U', {"#.#", "#.#", "#.#", "#.#", "###"}},
+    {'V', {"#.#", "#.#", "#.#", "#.#", ".#."}},
+    {'W', {"#.#", "#.#", "###", "###", "#.#"}},
+    {'X', {"#.#", "#.#", ".#.", "#.#", "#.#"}},
+    {'Y', {"#.#", "#.#", ".#.", ".#.", ".#."}},
+    {'Z', {"###", "..#", ".#.", "#..", "###"}},
+    {'0', {"###", "#.#", "#.#", "#.#", "###"}},
+    {'1', {".#.", "##.", ".#.", ".#.", "###"}},
+    {'2', {"##.", "..#", ".#.", "#..", "###"}},
+    {'3', {"##.", "..#", ".#.", "..#", "##."}},
+    {'4', {"#.#", "#.#", "###", "..#", "..#"}},
+    {'5', {"###", "#..", "##.", "..#", "##."}},
+    {'6', {".##", "#..", "###", "#.#", "###"}},
+    {'7', {"###", "..#", ".#.", ".#.", ".#."}},
+    {'8', {"###", "#.#", "###", "#.#", "###"}},
+    {'9', {"###", "#.#", "###", "..#", "##."}},
+    {'\'', {".#.", ".#.", "...", "...", "..."}},
+    {'.', {"...", "...", "...", "...", ".#."}},
+    {'-', {"...", "...", "###", "...", "..."}},
+    {'&', {".#.", "#.#", ".#.", "#.#", ".##"}},
+};
+
+const double kSignTop = 0.12;     // sign board: from the roofline down by this
+const double kSignBottom = 0.38;  // ... to this
+const double kSignMaxFill = 0.8;  // text fills at most this much of the board
+
+/** Sign board with the building's name lettered across the front wall. */
+Rgb signTexel(const BuildingDef& b, double u, double v) {
+  const int n = static_cast<int>(b.label.size());
+  if (b.signLength <= 0 || n == 0) {
+    return kSignBoard;
+  }
+  const double pixH = (kSignBottom - kSignTop) / 7;  // 5 rows + a margin each side
+  const double pixW = std::min(pixH * 1.6, kSignMaxFill * b.signLength / (n * 4 - 1));
+  const double textWidth = (n * 4 - 1) * pixW;
+  double along = u - b.signStart;
+  if (b.facing == 'N' || b.facing == 'E') {
+    along = b.signLength - along;  // read left to right from the street
+  }
+  const double x = along - (b.signLength - textWidth) / 2;
+  const int row = static_cast<int>(std::floor((b.height - kSignTop - v) / pixH)) - 1;
+  if (x < 0 || x >= textWidth || row < 0 || row > 4) {
+    return kSignBoard;
+  }
+  const int cell = static_cast<int>(x / pixW);
+  return fontInk(b.label[static_cast<std::string::size_type>(cell / 4)], cell % 4,
+                 row)
+             ? kSignInk
+             : kSignBoard;
+}
+
+/** The texture's colour at (u, v), or fallback where there is none. */
+Rgb surface(const BuildingDef& b, const Sprite* texture, double u, double v,
+            const Rgb& fallback) {
+  Rgb c;
+  if (texture != nullptr && textureTexel(*texture, u, v, b.base, b.trim, c)) {
+    return c;
+  }
+  return fallback;
+}
+
 bool inSign(const BuildingDef& b, double v) {
   return b.style != "church" && b.style != "well" && b.style != "mine" &&
-         v > b.height - 0.38 && v < b.height - 0.12;
+         v > b.height - kSignBottom && v < b.height - kSignTop;
 }
 
 Rgb doorTexel(const BuildingDef& b, double fu, double v) {
@@ -266,14 +357,31 @@ const BuildingDef& fenceWall() {
   return def;
 }
 
+std::string textureName(const std::string& style) {
+  return style == "mine" ? "rock" : style;
+}
+
+bool fontInk(char c, int col, int row) {
+  if (col < 0 || col > 2 || row < 0 || row > 4) {
+    return false;
+  }
+  const char up = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+  for (std::size_t i = 0; i < sizeof(kFont) / sizeof(kFont[0]); ++i) {
+    if (kFont[i].c == up) {
+      return kFont[i].rows[row][col] == '#';
+    }
+  }
+  return false;
+}
+
 Rgb wallTexel(const BuildingDef& b, double u, double v, bool facade, bool night,
-              bool& glows) {
+              bool& glows, const Sprite* texture) {
   glows = false;
   if (b.style == "rock") {
-    return rockTexel(b, u, v);
+    return surface(b, texture, u, v, rockTexel(b, u, v));
   }
   if (b.style == "fence") {
-    return fenceTexel(b, u, v);
+    return surface(b, texture, u, v, fenceTexel(b, u, v));
   }
   if (b.style == "inside") {
     return insideTexel(b, u, v, facade, night, glows);
@@ -294,13 +402,12 @@ Rgb wallTexel(const BuildingDef& b, double u, double v, bool facade, bool night,
     if (facade && static_cast<int>(std::floor(u)) == doorCell(b) && v < 1.1) {
       return doorTexel(b, frac(u), v);
     }
-    return rockTexel(b, u, v);
+    return surface(b, texture, u, v, rockTexel(b, u, v));
   }
   if (facade && inSign(b, v)) {
-    const bool letter = hash3(static_cast<int>(u * 7), static_cast<int>(v * 22), 1) % 3 == 0;
-    return letter ? kSignInk : kSignBoard;
+    return signTexel(b, u, v);
   }
-  const Rgb base = plankBase(b, u, v);
+  const Rgb base = surface(b, texture, u, v, plankBase(b, u, v));
   if (!facade) {
     return base;
   }

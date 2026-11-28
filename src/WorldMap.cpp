@@ -204,6 +204,24 @@ const std::vector<Overhang>& WorldMap::overhangsAt(int x, int y) const {
                     x];
 }
 
+void WorldMap::addTexture(const std::string& name, const Sprite& t) {
+  textures_[name] = t;
+}
+
+const Sprite* WorldMap::texture(const std::string& name) const {
+  const std::map<std::string, Sprite>::const_iterator it = textures_.find(name);
+  return it == textures_.end() ? nullptr : &it->second;
+}
+
+void WorldMap::copyTextures(const WorldMap& from) { textures_ = from.textures_; }
+
+void WorldMap::setSignSpan(std::size_t i, double start, double length) {
+  if (i < buildings_.size()) {
+    buildings_[i].signStart = start;
+    buildings_[i].signLength = length;
+  }
+}
+
 const Sprite* WorldMap::sprite(const std::string& name) const {
   const std::map<std::string, Sprite>::const_iterator it = sprites_.find(name);
   return it == sprites_.end() ? nullptr : &it->second;
