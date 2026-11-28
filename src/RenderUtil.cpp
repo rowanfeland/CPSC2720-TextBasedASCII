@@ -74,7 +74,7 @@ void drawBillboard(const BillboardView& view, FrameBuffer& f,
   }
   const int w = f.width();
   const double scaleBy = view.focal / ty;
-  const double sw = sprite.width * scaleBy;
+  const double sw = sprite.width * view.focalX / ty;
   const double sh = sprite.height * scaleBy;
   const double bottom = view.horizon + (view.eye - z) * scaleBy;
   const double top = bottom - sh;

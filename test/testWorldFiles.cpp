@@ -151,6 +151,21 @@ TEST(WorldFilesTest, ShippedSettings) {
   EXPECT_EQ("", warn.str());
   EXPECT_DOUBLE_EQ(30.0, map.settings().minutesPerRealMinute);
   EXPECT_EQ(4 * 60, map.settings().nightEndsMinutes);
+  EXPECT_TRUE(map.settings().quadrantPixels);
+  EXPECT_FALSE(map.settings().smoothEdges);
+}
+
+TEST(WorldFilesTest, PixelAndSmoothingSettings) {
+  WorldMap map;
+  std::ostringstream warn;
+  EXPECT_EQ(2, parseSettings("pixels half\nsmooth_edges yes\n", map, warn));
+  EXPECT_FALSE(map.settings().quadrantPixels);
+  EXPECT_TRUE(map.settings().smoothEdges);
+  EXPECT_EQ(2, parseSettings("pixels quadrant\nsmooth_edges no\n", map, warn));
+  EXPECT_TRUE(map.settings().quadrantPixels);
+  EXPECT_FALSE(map.settings().smoothEdges);
+  EXPECT_EQ(0, parseSettings("pixels tiny\nsmooth_edges maybe\n", map, warn));
+  EXPECT_NE(std::string::npos, warn.str().find("pixels quadrant|half"));
 }
 
 TEST(WorldFilesTest, MissingDirFallsBack) {

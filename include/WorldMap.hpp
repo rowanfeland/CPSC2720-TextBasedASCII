@@ -71,12 +71,16 @@ struct WorldSettings {
   int startMinutes;              ///< When the game starts (minute of day).
   int nightEndsMinutes;          ///< The clock stops here (minute of day).
   double minutesPerRealMinute;   ///< Game minutes per real minute.
+  bool quadrantPixels;           ///< 2 x 2 pixels per cell (false: 1 x 2).
+  bool smoothEdges;              ///< Blend pixels on the edges of things.
 
-  /** @brief Defaults: 17:30 start, stop at 04:00, 30x speed. */
+  /** @brief Defaults: 17:30 start, stop at 04:00, 30x speed, sharp quadrants. */
   WorldSettings()
       : startMinutes(17 * 60 + 30),
         nightEndsMinutes(4 * 60),
-        minutesPerRealMinute(30.0) {}
+        minutesPerRealMinute(30.0),
+        quadrantPixels(true),
+        smoothEdges(false) {}
 };
 
 /** @brief Blocking props stop the player within this distance. */

@@ -51,7 +51,8 @@ struct Scene {
   const Sprite* ceilingTex;
   const Sprite* stairsTex;
   double horizon;
-  double focal;
+  double focal;   // vertical
+  double focalX;  // horizontal
 };
 
 /** One screen column's ray. */
@@ -313,7 +314,7 @@ void drawColumn(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
 
 void drawProps(const Scene& s, FrameBuffer& f, std::vector<double>& depth) {
   const BillboardView view = {&s.v->cam, s.v->eyeZ, s.v->sky.light,
-                              s.v->sky.horizon, s.horizon, s.focal};
+                              s.v->sky.horizon, s.horizon, s.focal, s.focalX};
   const std::vector<InteriorProp>& props = s.in->props();
   for (std::vector<InteriorProp>::size_type i = 0; i < props.size(); ++i) {
     const Sprite* sprite = s.in->sprite(props[i].prop.sprite);
@@ -341,7 +342,7 @@ void renderOnce(const InteriorView& v, FrameBuffer& frame,
   const BuildingDef& b = in.building();
   const bool mine = b.style == "mine";
   Scene s = {&v, &in, b, b, nullptr, nullptr, nullptr, nullptr,
-             h * kHorizonFraction, w * 0.5};
+             h * kHorizonFraction, w * 0.5 / v.pixelAspect, w * 0.5};
   s.wall.style = mine ? "rock" : (b.style == "well" ? "well" : "inside");
   s.wall.height = kRoomHeight;
   s.wall.facing = opposite(b.facing);  // the inner face of the front wall
@@ -367,7 +368,8 @@ InteriorView::InteriorView(const Interior& in, const Camera& camera)
       cam(camera),
       eyeZ(0.5),
       night(false),
-      smoothing(1) {
+      smoothing(1),
+      pixelAspect(1.0) {
   sky.light = 0.9;
   sky.horizon = Rgb(26, 19, 14);
 }

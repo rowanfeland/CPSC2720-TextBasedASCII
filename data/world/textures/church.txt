@@ -4,10 +4,9 @@
 # church: narrow whitewashed siding
 size 1.0 1.0
 A = base 1.0
-B = base 0.9
-L = base 1.12
+L = base 1.1
+S = base 0.8
 D = base 0.62
-N = 40 34 30
 DDDDDDDDDDDDDDDD
 AAAAAAAAAAAAAAAA
 DDDDDDDDDDDDDDDD

@@ -374,6 +374,14 @@ bool applySetting(const std::string& line, WorldSettings& s) {
   if (name == "night_ends") {
     return toClockTime(value, s.nightEndsMinutes);
   }
+  if (name == "pixels" && (value == "quadrant" || value == "half")) {
+    s.quadrantPixels = value == "quadrant";
+    return true;
+  }
+  if (name == "smooth_edges" && (value == "yes" || value == "no")) {
+    s.smoothEdges = value == "yes";
+    return true;
+  }
   if (name == "minutes_per_real_minute") {
     double speed = 0;
     if (!toDouble(value, speed) || speed <= 0) {
@@ -401,8 +409,9 @@ int parseSettings(const std::string& text, WorldMap& map, std::ostream& warn) {
       ++applied;
     } else {
       warn << "world.txt line " << (i + 1)
-           << " skipped: expected start_time HH:MM, night_ends HH:MM or "
-              "minutes_per_real_minute N\n";
+           << " skipped: expected start_time HH:MM, night_ends HH:MM, "
+              "minutes_per_real_minute N, pixels quadrant|half or "
+              "smooth_edges yes|no\n";
     }
   }
   map.setSettings(settings);

@@ -38,6 +38,12 @@ struct RenderInput {
    * kMaxSmoothing are clamped.
    */
   int smoothing;
+  /**
+   * Shape of one pixel: its height divided by its width. 1 for square
+   * pixels (half-block cells), 2 for quadrant cells, whose pixels are half
+   * a cell wide and half a cell tall.
+   */
+  double pixelAspect;
 
   /** @brief On-foot view of a map from a camera, at sunset. */
   RenderInput(const WorldMap& world, const Camera& camera);

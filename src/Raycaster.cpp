@@ -99,10 +99,11 @@ void drawSunOrMoon(const RenderInput& in, FrameBuffer& f, double horizon) {
   const double cx = w / 2.0 * (1 + std::tan(diff) / kFov);
   const double cy = horizon - in.sky.sunElevation * horizon * 0.9;
   const double radius = f.height() * 0.075;
+  const double aspect = in.pixelAspect;
   const Rgb disc = in.sky.moon ? kMoonColour : kSunColour;
   for (int y = 0; y < horizon; ++y) {
     for (int x = 0; x < w; ++x) {
-      const double d = std::hypot(x - cx, y - cy);
+      const double d = std::hypot((x - cx) / aspect, y - cy);
       if (d < radius) {
         f.set(x, y, disc);
       } else if (d < radius * 1.7) {
@@ -357,7 +358,8 @@ void drawWallColumn(const RenderInput& in, FrameBuffer& f,
 void drawSprites(const RenderInput& in, FrameBuffer& f,
                  std::vector<double>& depth, double horizon, double focal) {
   const BillboardView view = {&in.cam, in.eyeHeight, in.sky.light,
-                              in.sky.horizon, horizon, focal};
+                              in.sky.horizon, horizon, focal,
+                              focal * in.pixelAspect};
   const std::vector<Prop>& props = in.map->props();
   for (std::vector<Prop>::size_type i = 0; i < props.size(); ++i) {
     const Sprite* s = in.map->sprite(props[i].sprite);
@@ -374,6 +376,7 @@ void drawSprites(const RenderInput& in, FrameBuffer& f,
 /** Ears, mane, neck and reins of the horse you are riding. */
 void drawRidingOverlay(const RenderInput& in, FrameBuffer& f) {
   const double u = f.height() / 80.0;
+  const double ux = u * in.pixelAspect;  // the same size, across
   const int w = f.width();
   const double cx = w / 2.0;
   const int baseY = static_cast<int>(f.height() - 26 * u);
@@ -383,27 +386,30 @@ void drawRidingOverlay(const RenderInput& in, FrameBuffer& f) {
   const Rgb rein = scale(Rgb(44, 30, 20), in.sky.light);
   for (int y = baseY; y < f.height(); ++y) {
     const double k = (y - baseY) / u;
-    const double half = (5 + k * 0.62) * u;
+    const double half = (5 + k * 0.62) * ux;
     for (int x = static_cast<int>(cx - half); x <= static_cast<int>(cx + half); ++x) {
       const double edge = std::fabs(x - cx) / half;
       Rgb c = scale(coat, 1.08 - 0.45 * edge * edge);
-      if (std::fabs(x - cx) < 2.2 * u && k < 20) {
+      if (std::fabs(x - cx) < 2.2 * ux && k < 20) {
         c = mane;
       }
       f.set(x, y, c);
     }
   }
   for (int side = -1; side <= 1; side += 2) {
-    const double earX = cx + side * 5 * u;
+    const double earX = cx + side * 5 * ux;
     for (int k = 0; k < static_cast<int>(6 * u); ++k) {
-      const double half = (6 * u - k) / 2.5;
+      const double half = (6 * u - k) / 2.5 * in.pixelAspect;
       for (int x = static_cast<int>(earX - half); x <= static_cast<int>(earX + half); ++x) {
         f.set(x, static_cast<int>(baseY - 6 * u + k), ear);
       }
     }
     for (int k = 0; k < static_cast<int>(28 * u); ++k) {
-      f.set(static_cast<int>(cx + side * (6 * u + k * 1.9)),
-            static_cast<int>(baseY + 6 * u + k * 0.75), rein);
+      const double at = cx + side * (6 * ux + k * 1.9 * in.pixelAspect);
+      for (int dx = 0; dx < static_cast<int>(std::ceil(in.pixelAspect)); ++dx) {
+        f.set(static_cast<int>(at) + side * dx,
+              static_cast<int>(baseY + 6 * u + k * 0.75), rein);
+      }
     }
   }
 }
@@ -427,7 +433,8 @@ RenderInput::RenderInput(const WorldMap& world, const Camera& camera)
       riding(false),
       showHorse(false),
       horse(0, 0),
-      smoothing(1) {}
+      smoothing(1),
+      pixelAspect(1.0) {}
 
 namespace {
 
@@ -438,7 +445,7 @@ void renderOnce(const RenderInput& in, FrameBuffer& frame,
   const int h = frame.height();
   depth.assign(static_cast<std::vector<double>::size_type>(w) * h, kNoWall);
   const double horizon = h * kHorizonFraction;
-  const double focal = w * 0.5;
+  const double focal = w * 0.5 / in.pixelAspect;  // vertical
   drawSky(in, frame, horizon, samples);
   drawSunOrMoon(in, frame, horizon);
   drawMountains(in, frame, horizon);

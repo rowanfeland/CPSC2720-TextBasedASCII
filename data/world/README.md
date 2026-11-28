@@ -244,8 +244,24 @@ lamplight. Below 0.6, stars start to come out. The sun crosses the sky from
 start_time 17:30               <- when the game starts
 night_ends 04:00               <- the clock stops here ("You should get some sleep.")
 minutes_per_real_minute 30     <- game minutes that pass per real minute
+pixels quadrant                <- quadrant or half (see below)
+smooth_edges no                <- yes or no (see below)
 ```
 
 Game time runs in real time while you play, whether you move or not: at 30,
 sunset to 04:00 takes about 20 real minutes. Walking and typing commands cost
 no time. `wait` skips an hour, but never past `night_ends`.
+
+### How sharp the picture is
+
+The picture is drawn with block characters, each showing a few pixels in
+two colours.
+
+| Setting | What it does |
+|---|---|
+| `pixels quadrant` | **Default.** Each character shows 2 x 2 pixels (`▘ ▝ ▖ ▗ ▚ ▞` ...), twice the detail across. Sharpest. |
+| `pixels half` | Each character shows 1 x 2 pixels (`▀`). Use this if your terminal font draws the quadrant characters wrongly. |
+| `smooth_edges no` | **Default.** Every pixel is one crisp sample, with no blending. |
+| `smooth_edges yes` | Blends pixels along the edges of walls and props: softer outlines, a little blurrier. |
+
+`./playGame --plain` ignores both and draws with plain characters.

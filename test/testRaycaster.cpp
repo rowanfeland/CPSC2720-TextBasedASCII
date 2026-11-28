@@ -545,3 +545,45 @@ TEST(RaycasterTest, SmoothedStarsStayBright) {
   }
   EXPECT_GT(brightest, 200);  // a whole output pixel, not a faint quarter
 }
+
+TEST(RaycasterTest, TallPixelsKeepTheSameShape) {
+  // A frame twice as wide with pixels twice as tall shows the same scene:
+  // each square-pixel column matches every other tall-pixel column.
+  WorldMap map = mapFrom("......\n......\n..@...\n....a.\n");
+  RenderInput square(map, Camera(1.2, 2.2, 0.4));
+  square.sky = daySky();
+  FrameBuffer a(40, 30);
+  std::vector<double> depthA;
+  renderView(square, a, depthA);
+  RenderInput tall = square;
+  tall.pixelAspect = 2.0;
+  FrameBuffer b(80, 30);
+  std::vector<double> depthB;
+  renderView(tall, b, depthB);
+  int same = 0;
+  for (int y = 0; y < 30; ++y) {
+    for (int x = 0; x < 40; ++x) {
+      same += distance(a.get(x, y), b.get(2 * x, y)) < 30 ? 1 : 0;
+    }
+  }
+  EXPECT_GT(same, 1100);  // nearly all of 1200
+}
+
+TEST(RaycasterTest, TallPixelsSunAndRiding) {
+  WorldMap map = mapFrom("......\n......\n..@...\n......\n");
+  RenderInput in(map, Camera(2.5, 2.5, kPi));
+  in.sky = SkyState();  // sun low in the west, which we face
+  in.riding = true;
+  in.pixelAspect = 2.0;
+  FrameBuffer fb(160, 40);
+  std::vector<double> depth;
+  renderView(in, fb, depth);
+  bool sun = false;
+  for (int y = 0; y < 17; ++y) {
+    for (int x = 0; x < 160; ++x) {
+      sun = sun || fb.get(x, y) == kSunColour;
+    }
+  }
+  EXPECT_TRUE(sun);
+  EXPECT_FALSE(fb.get(80, 39) == in.sky.horizon);  // the horse's neck
+}

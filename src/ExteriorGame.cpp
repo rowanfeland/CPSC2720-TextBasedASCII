@@ -31,7 +31,8 @@ const char kInsideHelp[] =
 const double kProbe = 0.45;  // how far ahead walking checks for the door
 const Rgb kIndoorGloom(26, 19, 14);
 const double kLampLight = 0.45;  // below this outdoor light it is night
-const int kSmoothing = 2;  // 2 x 2 supersampling: smooth edges
+const int kSmoothSamples = 2;  // smooth_edges: 2 x 2 samples per pixel
+const double kQuadAspect = 2.0;  // quadrant pixels are twice as tall as wide
 const char kHelp[] =
     "Arrow keys walk and turn. Type a command, then press Enter.\n"
     "Commands: look, look <thing>, mount, dismount, wait, take, drop, "
@@ -278,7 +279,10 @@ void ExteriorGame::draw() {
     return;
   }
   const int textRows = inside_ ? kInsideTextRows : kTextRows;
-  FrameBuffer frame(cols, (rows - textRows) * 2);
+  const bool quad = map_.settings().quadrantPixels && !plain_;
+  const int smoothing = map_.settings().smoothEdges ? kSmoothSamples : 1;
+  const double aspect = quad ? kQuadAspect : 1.0;
+  FrameBuffer frame(quad ? cols * 2 : cols, (rows - textRows) * 2);
   const SkyState sky = map_.sky().sample(clock_.minutes());
   if (inside_) {
     InteriorView view(*interior_, camera_);
@@ -288,12 +292,14 @@ void ExteriorGame::draw() {
     view.night = sky.light < kLampLight;
     view.sky.light = 0.55 + 0.35 * sky.light;  // lamps by night
     view.sky.horizon = kIndoorGloom;
-    view.smoothing = kSmoothing;
+    view.smoothing = smoothing;
+    view.pixelAspect = aspect;
     renderInterior(view, frame, depth_);
   } else {
     RenderInput in(map_, camera_);
     in.sky = sky;
-    in.smoothing = kSmoothing;
+    in.smoothing = smoothing;
+    in.pixelAspect = aspect;
     in.eyeHeight = horse_.eyeHeight();
     in.riding = horse_.isMounted();
     in.showHorse = !horse_.isMounted();
@@ -304,7 +310,8 @@ void ExteriorGame::draw() {
   if (plain_) {
     out = "\033[H" + TerminalPainter::paintPlain(frame);
   } else {
-    out = TerminalPainter::paintDiff(previous_, frame, 1);
+    out = quad ? TerminalPainter::paintQuadDiff(previous_, frame, 1)
+               : TerminalPainter::paintDiff(previous_, frame, 1);
   }
   out += textArea(cols, rows, textRows);
   screen_.write(out);

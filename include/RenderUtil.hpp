@@ -39,7 +39,8 @@ struct BillboardView {
   double light;       ///< 1 = daylight; colours are scaled by this.
   Rgb haze;           ///< Distance haze colour.
   double horizon;     ///< Horizon row.
-  double focal;       ///< Focal length in pixels.
+  double focal;       ///< Vertical focal length in pixels.
+  double focalX;      ///< Horizontal focal length (differs for tall pixels).
 };
 
 /**

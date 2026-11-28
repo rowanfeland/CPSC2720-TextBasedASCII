@@ -23,6 +23,7 @@ struct InteriorView {
   SkyState sky;              ///< light = lamp level, horizon = gloom colour.
   bool night;                ///< Windows show night outside.
   int smoothing;             ///< 1 = sharp, 2 = smoothed edges (as outdoors).
+  double pixelAspect;        ///< Pixel height / width (2 for quadrant cells).
 
   /** @brief Standing on the ground floor, by day, no textures. */
   InteriorView(const Interior& in, const Camera& camera);

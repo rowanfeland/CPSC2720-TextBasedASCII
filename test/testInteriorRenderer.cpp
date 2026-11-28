@@ -215,3 +215,26 @@ TEST(InteriorRendererTest, WallTopSeenThroughAHole) {
   }
   EXPECT_TRUE(top);
 }
+
+TEST(InteriorRendererTest, TallPixelsMatchSquarePixels) {
+  const Interior in = build(kHall);
+  InteriorView square(in, Camera(1.5, 3.5, 0.0));
+  FrameBuffer a(kW, kH);
+  std::vector<double> depthA;
+  renderInterior(square, a, depthA);
+  InteriorView tall = square;
+  tall.pixelAspect = 2.0;
+  FrameBuffer b(kW * 2, kH);
+  std::vector<double> depthB;
+  renderInterior(tall, b, depthB);
+  int same = 0;
+  for (int y = 0; y < kH; ++y) {
+    for (int x = 0; x < kW; ++x) {
+      same += std::fabs(depthA[static_cast<std::size_t>(y) * kW + x] -
+                        depthB[static_cast<std::size_t>(y) * kW * 2 + 2 * x]) < 0.2
+                  ? 1
+                  : 0;
+    }
+  }
+  EXPECT_GT(same, kW * kH * 9 / 10);
+}

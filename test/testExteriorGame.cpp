@@ -440,6 +440,20 @@ TEST(ExteriorGameTest, LockedDoorStaysShut) {
   EXPECT_FALSE(g.isInside());
 }
 
+TEST(ExteriorGameTest, DrawsQuadrantsOrHalfBlocks) {
+  Harness quad;
+  quad.play({});
+  EXPECT_NE(std::string::npos, quad.screen.all().find("\xE2\x96\x88"));
+  Harness half;
+  WorldSettings s = half.map.settings();
+  s.quadrantPixels = false;
+  s.smoothEdges = true;
+  half.map.setSettings(s);
+  half.play({});
+  EXPECT_EQ(std::string::npos, half.screen.all().find("\xE2\x96\x88"));
+  EXPECT_NE(std::string::npos, half.screen.all().find("\xE2\x96\x80"));
+}
+
 TEST(ExteriorGameTest, LongInputIsCapped) {
   Harness h;
   ExteriorGame* g = h.play(std::vector<Key>(200, Key(KeyType::Char, 'a')));
