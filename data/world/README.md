@@ -67,13 +67,20 @@ a hotel "HOTEL" 1.9 planks 150,88,62 235,220,190 6,15 S hotel_lobby
 | `letter` | The map letter for this building's footprint |
 | `id` | A short name, e.g. `saloon`. `enter saloon` matches it |
 | `"SIGN"` | The sign text, in quotes (spaces allowed). `enter general store` matches it too |
-| `height` | Wall height in tiles; `1.0` is one storey. Windows: one row from 1.0, two rows from about 1.9 |
+| `height` | Wall height in tiles. Each storey adds about 0.7, plus 0.4 at the top for the sign: `1.3` = one storey, `2.0` = two, `2.7` = three. Every storey gets its own row of windows |
 | `style` | `planks`, `adobe`, `barn`, `church`, `saloon`, `mine` or `well` |
 | `base_rgb` | Main wall colour, `red,green,blue`, each 0-255 |
 | `trim_rgb` | Window frames, door frame and roofline |
 | `door_x,door_y` | The tile **just outside** the door: stand within 1.5 tiles of it and type `enter` |
 | `facing` | Which way the front wall faces: `N`, `S`, `E` or `W`. Door, windows and sign go on that wall. When you `leave`, you come out facing this way |
 | `room_id` | The location `enter` opens (a room id from the game, e.g. `saloon`, `hotel_lobby`) |
+| `balcony` | *Optional* last word: a railed wooden balcony across the front of every upper storey |
+
+**Example:** a three-storey hotel with balconies:
+
+```
+a hotel "GRAND HOTEL" 2.7 planks 150,88,62 235,220,190 6,15 S hotel_lobby balcony
+```
 
 ---
 

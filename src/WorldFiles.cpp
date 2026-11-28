@@ -109,8 +109,8 @@ bool parseBuildingLine(const std::string& line, BuildingDef& b,
     why = "unclosed quote";
     return false;
   }
-  if (t.size() != 10) {
-    why = "expected 10 fields";
+  if (t.size() != 10 && !(t.size() == 11 && t[10] == "balcony")) {
+    why = "expected 10 fields, optionally followed by: balcony";
     return false;
   }
   if (t[0].size() != 1 || t[0][0] < 'a' || t[0][0] > 'z') {
@@ -142,6 +142,7 @@ bool parseBuildingLine(const std::string& line, BuildingDef& b,
   b.doorY = door[1];
   b.facing = t[8][0];
   b.roomId = t[9];
+  b.balcony = t.size() == 11;
   return true;
 }
 

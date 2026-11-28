@@ -30,6 +30,19 @@ TEST(WorldFilesTest, ParsesBuildingLine) {
   EXPECT_EQ("", warn.str());
 }
 
+TEST(WorldFilesTest, OptionalBalcony) {
+  WorldMap map;
+  std::ostringstream warn;
+  parseTownMap("ab\n..\n", map);
+  EXPECT_EQ(1, parseBuildings(
+                   "a hotel \"HOTEL\" 2.0 planks 1,2,3 4,5,6 0,1 S hotel balcony\n"
+                   "b shed \"SHED\" 1.0 planks 1,2,3 4,5,6 1,1 S shed porch\n",
+                   map, warn));
+  ASSERT_NE(nullptr, map.buildingAt(0, 0));
+  EXPECT_TRUE(map.buildingAt(0, 0)->balcony);
+  EXPECT_NE(std::string::npos, warn.str().find("line 2"));
+}
+
 TEST(WorldFilesTest, MalformedBuildingSkipped) {
   WorldMap map;
   std::ostringstream warn;

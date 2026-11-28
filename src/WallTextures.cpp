@@ -15,6 +15,16 @@ const Rgb kDoor(70, 42, 28);
 const Rgb kDark(34, 22, 16);
 const Rgb kSignBoard(226, 206, 158);
 const Rgb kSignInk(52, 34, 24);
+const Rgb kBeam(60, 40, 25);
+const double kWindowBottom = 0.38;  // ground-floor window, from the ground
+const double kWindowTop = 0.8;
+const double kSignSpace = 0.4;      // wall kept clear for the sign
+const double kBalconyDrop = 0.2;    // balcony floor sits this far below a window
+
+/** True if storey s has room for its row of windows. */
+bool storeyFits(const BuildingDef& b, int s) {
+  return kWindowTop + kStoreyHeight * s <= b.height - kSignSpace;
+}
 
 unsigned hash3(int a, int b, int c) {
   unsigned n = static_cast<unsigned>(a) * 374761393u +
@@ -123,15 +133,17 @@ bool windowTexel(const BuildingDef& b, double u, double v, bool night,
     return false;
   }
   const double fu = frac(u);
-  const double bands[2][2] = {{0.38, 0.8}, {1.05, 1.45}};
-  for (int i = 0; i < 2; ++i) {
-    double lo = bands[i][0];
-    double hi = bands[i][1];
-    if (b.style == "church" && i == 1) {
+  for (int i = 0; storeyFits(b, i); ++i) {
+    double lo = kWindowBottom + kStoreyHeight * i;
+    double hi = kWindowTop + kStoreyHeight * i;
+    if (b.style == "church" && i >= 1) {
+      if (i > 1 || b.height - kSignSpace < 1.9) {
+        break;  // one tall upper window on a church
+      }
       lo = 1.2;
       hi = 1.9;
     }
-    if (hi > b.height - 0.4 || !(fu > 0.26 && fu < 0.74 && v > lo && v < hi)) {
+    if (!(fu > 0.26 && fu < 0.74 && v > lo && v < hi)) {
       continue;
     }
     if (fu < 0.31 || fu > 0.69 || v < lo + 0.05 || v > hi - 0.05) {
@@ -146,6 +158,30 @@ bool windowTexel(const BuildingDef& b, double u, double v, bool night,
     const double glint = (fu - 0.31) + (v - lo) * 0.6;
     out = (glint > 0.18 && glint < 0.24) ? kGlint : kGlass;
     return true;
+  }
+  return false;
+}
+
+/**
+ * Balcony across storey s >= 1: a floor beam, posts and a top rail.
+ * False where (u, v) is not part of a balcony.
+ */
+bool balconyTexel(const BuildingDef& b, double u, double v, Rgb& out) {
+  if (!b.balcony) {
+    return false;
+  }
+  for (int s = 1; storeyFits(b, s); ++s) {
+    const double base = kWindowBottom + kStoreyHeight * s - kBalconyDrop;
+    if (v >= base && v < base + 0.05) {
+      out = kBeam;
+      return true;
+    }
+    const bool post = frac(u * 6) < 0.16;
+    if ((v >= base + 0.26 && v < base + 0.30) ||
+        (post && v >= base + 0.05 && v < base + 0.26)) {
+      out = kRailColour;
+      return true;
+    }
   }
   return false;
 }
@@ -195,6 +231,9 @@ Rgb wallTexel(const BuildingDef& b, double u, double v, bool facade, bool night,
     return doorTexel(b, frac(u), v);
   }
   Rgb window;
+  if (balconyTexel(b, u, v, window)) {
+    return window;
+  }
   if (windowTexel(b, u, v, night, window, glows)) {
     return window;
   }

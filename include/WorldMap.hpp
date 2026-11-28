@@ -39,6 +39,7 @@ struct BuildingDef {
   int doorX;           ///< Tile just outside the door.
   int doorY;           ///< Tile just outside the door.
   char facing;         ///< Front wall faces 'N', 'S', 'E' or 'W'.
+  bool balcony = false;  ///< Railed balcony across each upper storey.
 };
 
 /** @brief A named area of the map that counts as one location. */

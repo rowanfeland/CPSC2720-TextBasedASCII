@@ -305,6 +305,52 @@ TEST(WallTexturesTest, DoorAndWindowOnFacade) {
   EXPECT_TRUE(anyGlow);
 }
 
+namespace {
+
+BuildingDef tallShed(double height, bool balcony) {
+  BuildingDef b;
+  b.letter = 'a';
+  b.id = "shed";
+  b.style = "planks";
+  b.height = height;
+  b.base = Rgb(150, 90, 60);
+  b.trim = Rgb(230, 220, 190);
+  b.doorX = 99;  // door far away so it doesn't cover the test cell
+  b.doorY = 99;
+  b.facing = 'S';
+  b.balcony = balcony;
+  return b;
+}
+
+const Rgb kGlassColour(34, 44, 66);
+
+}  // namespace
+
+TEST(WallTexturesTest, WindowsOnEveryStorey) {
+  bool glows = false;
+  const BuildingDef three = tallShed(2.7, false);
+  for (int storey = 0; storey < 3; ++storey) {
+    const double mid = 0.38 + kStoreyHeight * storey + 0.2;
+    EXPECT_TRUE(wallTexel(three, 2.5, mid, true, false, glows) == kGlassColour)
+        << "storey " << storey;
+  }
+  const BuildingDef two = tallShed(2.0, false);
+  const double thirdMid = 0.38 + kStoreyHeight * 2 + 0.2;
+  EXPECT_FALSE(wallTexel(two, 2.5, thirdMid, true, false, glows) == kGlassColour);
+}
+
+TEST(WallTexturesTest, BalconyRailingAcrossUpperStorey) {
+  bool glows = false;
+  const double rail = 0.38 + 0.42 + 0.08 + 0.28;  // top rail of storey 2
+  EXPECT_TRUE(wallTexel(tallShed(2.0, true), 2.5, rail, true, false, glows) ==
+              kRailColour);
+  EXPECT_FALSE(wallTexel(tallShed(2.0, false), 2.5, rail, true, false, glows) ==
+               kRailColour);
+  // Only on the front wall.
+  EXPECT_FALSE(wallTexel(tallShed(2.0, true), 2.5, rail, false, false, glows) ==
+               kRailColour);
+}
+
 TEST(WallTexturesTest, EveryStyleProducesColour) {
   const char* styles[] = {"planks", "adobe", "barn", "church", "saloon",
                           "mine", "well", "rock", "fence", "unknown"};

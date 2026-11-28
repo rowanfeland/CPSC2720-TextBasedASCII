@@ -8,6 +8,11 @@
 #include "Rgb.hpp"
 #include "WorldMap.hpp"
 
+/** @brief Height of one storey in tiles (one row of windows each). */
+const double kStoreyHeight = 0.7;
+/** @brief Colour of balcony posts and rails. */
+const Rgb kRailColour(92, 62, 38);
+
 /**
  * @brief Colour of one point on a wall.
  * @param b The building (or rock/fence definition) that was hit.
