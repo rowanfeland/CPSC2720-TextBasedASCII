@@ -30,6 +30,7 @@ const char kInsideHelp[] =
 const char kBlockedStairs[] = "The stairs are blocked.";
 const double kProbe = 0.45;  // how far ahead walking checks for stairs/doors
 const Rgb kIndoorGloom(26, 19, 14);
+const int kSmoothing = 2;  // 2 x 2 supersampling: smooth edges
 const char kHelp[] =
     "Arrow keys walk and turn. Type a command, then press Enter.\n"
     "Commands: look, look <thing>, mount, dismount, wait, take, drop, "
@@ -279,6 +280,7 @@ void ExteriorGame::draw() {
   FrameBuffer frame(cols, (rows - textRows) * 2);
   RenderInput in(here(), camera_);
   in.sky = map_.sky().sample(clock_.minutes());
+  in.smoothing = kSmoothing;
   if (inside_) {
     in.eyeHeight = kWalkingEyeHeight;
     in.indoors = true;

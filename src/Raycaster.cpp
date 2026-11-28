@@ -78,15 +78,21 @@ Rgb groundColour(Ground g, double wx, double wy) {
   }
 }
 
-void drawSky(const RenderInput& in, FrameBuffer& f, double horizon) {
+/**
+ * Sky gradient and stars. samples is the smoothing factor: stars are placed
+ * on the final (output) pixel grid so each one stays a full, bright pixel.
+ */
+void drawSky(const RenderInput& in, FrameBuffer& f, double horizon,
+             int samples) {
   const int w = f.width();
   for (int y = 0; y < horizon && y < f.height(); ++y) {
     const Rgb row = mix(in.sky.top, in.sky.horizon, std::pow(y / horizon, 1.6));
     for (int x = 0; x < w; ++x) {
       Rgb c = row;
       if (in.sky.stars > 0) {
-        const int sx = static_cast<int>(columnAngle(in.cam, x, w) * w * 0.8);
-        if (hash2(sx, y) % 1000 < in.sky.stars * 8) {
+        const double a = columnAngle(in.cam, x, w);
+        const int sx = static_cast<int>(std::floor(a * (w / samples) * 0.8));
+        if (hash2(sx, y / samples) % 1000 < in.sky.stars * 8) {
           c = mix(c, kStar, 0.85);
         }
       }
@@ -495,22 +501,36 @@ RenderInput::RenderInput(const WorldMap& world, const Camera& camera)
       showHorse(false),
       horse(0, 0),
       indoors(false),
-      ceiling(78, 56, 38) {}
+      ceiling(78, 56, 38),
+      smoothing(1) {}
 
-void renderView(const RenderInput& in, FrameBuffer& frame,
-                std::vector<double>& depth) {
+namespace {
+
+/**
+ * True when samples nearest..farthest away belong to different surfaces:
+ * something solid against open sky or ground, or one surface in front of
+ * another (more than about 8% apart).
+ */
+bool isEdge(double nearest, double farthest) {
+  const bool open = farthest >= kNoWall;
+  if (open) {
+    return nearest < kNoWall;
+  }
+  return farthest - nearest > 0.08 * nearest + 0.02;
+}
+
+/** Draws the whole view at the frame's own size, one sample per pixel. */
+void renderOnce(const RenderInput& in, FrameBuffer& frame,
+                std::vector<double>& depth, int samples) {
   const int w = frame.width();
   const int h = frame.height();
   depth.assign(static_cast<std::vector<double>::size_type>(w) * h, kNoWall);
-  if (w == 0 || h == 0) {
-    return;
-  }
   const double horizon = h * kHorizonFraction;
   const double focal = w * 0.5;
   if (in.indoors) {
     drawCeiling(in, frame, depth, horizon, focal);
   } else {
-    drawSky(in, frame, horizon);
+    drawSky(in, frame, horizon, samples);
     drawSunOrMoon(in, frame, horizon);
     drawMountains(in, frame, horizon);
   }
@@ -521,5 +541,56 @@ void renderView(const RenderInput& in, FrameBuffer& frame,
   drawSprites(in, frame, depth, horizon, focal);
   if (in.riding) {
     drawRidingOverlay(in, frame);
+  }
+}
+
+}  // namespace
+
+void renderView(const RenderInput& in, FrameBuffer& frame,
+                std::vector<double>& depth) {
+  const int w = frame.width();
+  const int h = frame.height();
+  depth.assign(static_cast<std::vector<double>::size_type>(w) * h, kNoWall);
+  if (w == 0 || h == 0) {
+    return;
+  }
+  const int s = std::max(1, std::min(in.smoothing, kMaxSmoothing));
+  if (s == 1) {
+    renderOnce(in, frame, depth, 1);
+    return;
+  }
+  // Draw s times bigger. Blocks that straddle an edge (samples at clearly
+  // different depths) are averaged; all others keep one sharp sample, so
+  // silhouettes come out smooth while textures stay crisp.
+  FrameBuffer big(w * s, h * s);
+  std::vector<double> bigDepth;
+  renderOnce(in, big, bigDepth, s);
+  const int n = s * s;
+  for (int y = 0; y < h; ++y) {
+    for (int x = 0; x < w; ++x) {
+      int r = 0;
+      int g = 0;
+      int b = 0;
+      double nearest = kNoWall;
+      double farthest = 0;
+      for (int dy = 0; dy < s; ++dy) {
+        for (int dx = 0; dx < s; ++dx) {
+          const Rgb c = big.get(x * s + dx, y * s + dy);
+          r += c.r;
+          g += c.g;
+          b += c.b;
+          const double d = bigDepth[static_cast<std::vector<double>::size_type>(
+                                        y * s + dy) * (w * s) + (x * s + dx)];
+          nearest = std::min(nearest, d);
+          farthest = std::max(farthest, d);
+        }
+      }
+      if (isEdge(nearest, farthest)) {
+        frame.set(x, y, Rgb((r + n / 2) / n, (g + n / 2) / n, (b + n / 2) / n));
+      } else {
+        frame.set(x, y, big.get(x * s + s / 2, y * s + s / 2));
+      }
+      depth[static_cast<std::vector<double>::size_type>(y) * w + x] = nearest;
+    }
   }
 }

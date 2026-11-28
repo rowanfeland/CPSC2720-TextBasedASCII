@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <sstream>
@@ -473,4 +474,92 @@ TEST(RaycasterTest, EyeAboveSlabSeesItsTop) {
     seen = seen || (d > 1.4 && d < 2.6);
   }
   EXPECT_TRUE(seen);
+}
+
+TEST(RaycasterTest, SmoothingBlendsEdgesAndKeepsTexturesSharp) {
+  WorldMap map = mapFrom("......\n......\n..@...\n....a.\n");
+  RenderInput sharp(map, Camera(1.2, 2.2, 0.4));
+  sharp.sky = daySky();
+  FrameBuffer big(80, 40);
+  std::vector<double> bigDepth;
+  renderView(sharp, big, bigDepth);
+
+  RenderInput smooth = sharp;
+  smooth.smoothing = 2;
+  FrameBuffer small(40, 20);
+  std::vector<double> depth;
+  renderView(smooth, small, depth);
+  ASSERT_EQ(800u, depth.size());
+  int blended = 0;
+  int crisp = 0;
+  for (int y = 0; y < 20; ++y) {
+    for (int x = 0; x < 40; ++x) {
+      int r = 0;
+      double nearest = 1e18;
+      double farthest = 0;
+      for (int k = 0; k < 4; ++k) {
+        r += big.get(2 * x + k % 2, 2 * y + k / 2).r;
+        const double d = bigDepth[(2 * y + k / 2) * 80 + 2 * x + k % 2];
+        nearest = std::min(nearest, d);
+        farthest = std::max(farthest, d);
+      }
+      EXPECT_DOUBLE_EQ(nearest, depth[y * 40 + x]);
+      const bool open = farthest >= 1e9;
+      const bool edge = open ? nearest < 1e9
+                             : farthest - nearest > 0.08 * nearest + 0.02;
+      if (edge) {
+        EXPECT_EQ((r + 2) / 4, small.get(x, y).r) << x << "," << y;
+        ++blended;
+      } else {
+        EXPECT_TRUE(small.get(x, y) == big.get(2 * x + 1, 2 * y + 1))
+            << x << "," << y;
+        crisp += nearest < 1e9 ? 1 : 0;
+      }
+    }
+  }
+  EXPECT_GT(blended, 0);  // silhouette pixels are blended
+  EXPECT_GT(crisp, 0);    // wall texture inside stays one sharp sample
+}
+
+TEST(RaycasterTest, SmoothingIsClamped) {
+  WorldMap map = mapFrom("......\n......\n..@...\n....a.\n");
+  RenderInput in(map, Camera(1.2, 2.2, 0.4));
+  in.sky = daySky();
+  FrameBuffer a(30, 16);
+  FrameBuffer b(30, 16);
+  std::vector<double> depth;
+  in.smoothing = 0;
+  renderView(in, a, depth);
+  in.smoothing = 1;
+  renderView(in, b, depth);
+  EXPECT_TRUE(a.get(15, 8) == b.get(15, 8));
+  in.smoothing = 99;
+  renderView(in, a, depth);
+  in.smoothing = kMaxSmoothing;
+  renderView(in, b, depth);
+  for (int y = 0; y < 16; ++y) {
+    for (int x = 0; x < 30; ++x) {
+      EXPECT_TRUE(a.get(x, y) == b.get(x, y));
+    }
+  }
+}
+
+TEST(RaycasterTest, SmoothedStarsStayBright) {
+  WorldMap map = mapFrom("......\n......\n..@...\n......\n");
+  RenderInput in(map, Camera(2.5, 2.5, 0.0));
+  in.sky = daySky();
+  in.sky.top = Rgb(0, 0, 0);
+  in.sky.horizon = Rgb(0, 0, 0);
+  in.sky.stars = 1.0;
+  in.smoothing = 2;
+  FrameBuffer fb(120, 60);
+  std::vector<double> depth;
+  renderView(in, fb, depth);
+  int brightest = 0;
+  for (int y = 0; y < 20; ++y) {
+    for (int x = 0; x < 120; ++x) {
+      brightest = std::max(brightest, static_cast<int>(fb.get(x, y).r));
+    }
+  }
+  EXPECT_GT(brightest, 200);  // a whole output pixel, not a faint quarter
 }
