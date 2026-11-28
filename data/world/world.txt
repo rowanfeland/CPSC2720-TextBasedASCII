@@ -1,0 +1,7 @@
+# World settings: one per line, "name value".
+# start_time               when the game starts (HH:MM)
+# night_ends               the clock stops here; time to get some sleep (HH:MM)
+# minutes_per_real_minute  how many game minutes pass per real minute
+start_time 17:30
+night_ends 04:00
+minutes_per_real_minute 30

@@ -12,11 +12,9 @@
 #include "Command.hpp"
 #include "Horse.hpp"
 #include "CommandParser.hpp"
-#include "GreyImage.hpp"
+#include "Interior.hpp"
 #include "Raycaster.hpp"
 #include "Room.hpp"
-#include "SceneLibrary.hpp"
-#include "SceneRenderer.hpp"
 #include "TerminalPainter.hpp"
 #include "TextUtil.hpp"
 
@@ -24,11 +22,14 @@ namespace {
 
 const double kPi = 3.14159265358979323846;
 const char kTooSmall[] = "Make the terminal bigger (80 x 24 or more).";
-const char kIndoors[] = "You're indoors. Type leave to go back outside.";
+const char kLate[] = "It's 4 a.m. You should get some sleep.";
 const char kInsideHelp[] =
-    "Type commands, then press Enter.\n"
-    "Commands: look, look <thing>, go <exit>, take, drop, inventory, wait, "
-    "leave, help, quit";
+    "Arrow keys walk. Walk into stairs to climb them, or the door to leave.\n"
+    "Commands: look, look <thing>, take, drop, inventory, wait, leave, help, "
+    "quit";
+const char kBlockedStairs[] = "The stairs are blocked.";
+const double kProbe = 0.45;  // how far ahead walking checks for stairs/doors
+const Rgb kIndoorGloom(26, 19, 14);
 const char kHelp[] =
     "Arrow keys walk and turn. Type a command, then press Enter.\n"
     "Commands: look, look <thing>, mount, dismount, wait, take, drop, "
@@ -76,6 +77,16 @@ bool namesDoor(const BuildingDef& b, const std::string& place) {
          label.find(place) != std::string::npos;
 }
 
+std::string floorName(int floor, std::vector<WorldMap>::size_type floors) {
+  if (floors < 2) {
+    return "";
+  }
+  if (floor == 0) {
+    return "   ground floor";
+  }
+  return floor == 1 ? "   upstairs" : "   floor " + std::to_string(floor + 1);
+}
+
 std::vector<std::string> wrap(const std::string& text, std::string::size_type width) {
   std::vector<std::string> lines;
   std::istringstream in(text);
@@ -112,19 +123,61 @@ ExteriorGame::ExteriorGame(const WorldMap& map, World& world, Player& player,
       plain_(plain),
       camera_(map.start().x, map.start().y, kPi),
       horse_(map.start(), true),
+      clock_(map.settings().startMinutes, map.settings().nightEndsMinutes),
       inside_(false),
       tooSmall_(false),
+      time_(nullptr),
+      timeStarted_(false),
+      lastSeconds_(0),
+      carryMinutes_(0),
       entry_(nullptr),
-      scenes_(nullptr),
+      interior_(nullptr),
+      floor_(0),
       previous_(0, 0) {
+  for (std::vector<BuildingDef>::size_type i = 0; i < map.buildings().size(); ++i) {
+    const BuildingDef& b = map.buildings()[i];
+    interiors_[b.id] = defaultInterior(b, map);
+  }
   updateRoom();
 }
 
+void ExteriorGame::setInteriors(const std::map<std::string, Interior>& interiors) {
+  for (std::map<std::string, Interior>::const_iterator it = interiors.begin();
+       it != interiors.end(); ++it) {
+    if (!it->second.floors.empty()) {
+      interiors_[it->first] = it->second;
+    }
+  }
+}
+
 void ExteriorGame::run() {
+  tick();
   draw();
   while (handleKey(keys_.readKey())) {
+    tick();
     draw();
   }
+}
+
+void ExteriorGame::setTimeSource(ITimeSource* time) {
+  time_ = time;
+  timeStarted_ = false;
+}
+
+void ExteriorGame::tick() {
+  if (time_ == nullptr) {
+    return;
+  }
+  const double now = time_->seconds();
+  if (timeStarted_) {
+    carryMinutes_ +=
+        (now - lastSeconds_) * map_.settings().minutesPerRealMinute / 60.0;
+    const int whole = static_cast<int>(carryMinutes_);
+    carryMinutes_ -= whole;
+    passTime(whole);
+  }
+  lastSeconds_ = now;
+  timeStarted_ = true;
 }
 
 bool ExteriorGame::handleKey(const Key& key) {
@@ -134,10 +187,6 @@ bool ExteriorGame::handleKey(const Key& key) {
                      key.type == KeyType::Right;
   if (tooSmall_ && arrow) {
     return true;  // can't see: don't move blind
-  }
-  if (inside_ && arrow) {
-    message_ = kIndoors;
-    return true;
   }
   switch (key.type) {
     case KeyType::Up:
@@ -198,19 +247,12 @@ std::string ExteriorGame::runCommand(const std::string& line) {
   }
   const std::string first = CommandParser::parse(typed).verb;
   if (first == "wait") {
-    passTime(kWaitMinutes);
-    return "You wait. Time passes.";
+    return waitAnHour();
   }
   if (first == "mount" || first == "ride" || first == "dismount") {
-    const bool wasMounted = horse_.isMounted();
-    const Point2 here(camera_.x(), camera_.y());
-    const std::string result =
-        first == "dismount" ? horse_.dismount(map_, here, camera_.angle())
-                            : horse_.mount(here);
-    if (horse_.isMounted() != wasMounted) {
-      passTime(kActionMinutes);
-    }
-    return result;
+    const Point2 spot(camera_.x(), camera_.y());
+    return first == "dismount" ? horse_.dismount(map_, spot, camera_.angle())
+                               : horse_.mount(spot);
   }
   if (cmd.verb == "quit") {
     state_.requestQuit();
@@ -220,12 +262,7 @@ std::string ExteriorGame::runCommand(const std::string& line) {
   if (command == nullptr) {
     return "I don't understand \"" + typed + "\". Type help.";
   }
-  const std::string result = command->execute(cmd, player_, state_);
-  if (result.compare(0, 6, "Taken:") == 0 ||
-      result.compare(0, 8, "Dropped:") == 0) {
-    passTime(kActionMinutes);
-  }
-  return result;
+  return command->execute(cmd, player_, state_);
 }
 
 void ExteriorGame::draw() {
@@ -235,21 +272,24 @@ void ExteriorGame::draw() {
   tooSmall_ = cols < kMinCols || rows < kMinRows;
   if (tooSmall_) {
     previous_ = FrameBuffer(0, 0);
-    pictureKey_.clear();
     screen_.write(std::string("\033[0m\033[2J\033[H") + kTooSmall);
     return;
   }
-  if (inside_) {
-    drawInside(cols, rows);
-    return;
-  }
-  FrameBuffer frame(cols, (rows - kTextRows) * 2);
-  RenderInput in(map_, camera_);
-  in.eyeHeight = horse_.eyeHeight();
-  in.riding = horse_.isMounted();
-  in.showHorse = !horse_.isMounted();
-  in.horse = horse_.position();
+  const int textRows = inside_ ? kInsideTextRows : kTextRows;
+  FrameBuffer frame(cols, (rows - textRows) * 2);
+  RenderInput in(here(), camera_);
   in.sky = map_.sky().sample(clock_.minutes());
+  if (inside_) {
+    in.eyeHeight = kWalkingEyeHeight;
+    in.indoors = true;
+    in.sky.light = 0.55 + 0.35 * in.sky.light;  // lamps by night
+    in.sky.horizon = kIndoorGloom;
+  } else {
+    in.eyeHeight = horse_.eyeHeight();
+    in.riding = horse_.isMounted();
+    in.showHorse = !horse_.isMounted();
+    in.horse = horse_.position();
+  }
   renderView(in, frame, depth_);
   std::string out;
   if (plain_) {
@@ -257,7 +297,7 @@ void ExteriorGame::draw() {
   } else {
     out = TerminalPainter::paintDiff(previous_, frame, 1);
   }
-  out += textArea(cols, rows);
+  out += textArea(cols, rows, textRows);
   screen_.write(out);
   previous_ = frame;
 }
@@ -270,7 +310,14 @@ const GameClock& ExteriorGame::clock() const { return clock_; }
 
 bool ExteriorGame::isInside() const { return inside_; }
 
-void ExteriorGame::setScenes(const SceneLibrary* scenes) { scenes_ = scenes; }
+int ExteriorGame::floor() const { return floor_; }
+
+const WorldMap& ExteriorGame::here() const {
+  if (inside_ && interior_ != nullptr) {
+    return interior_->floors[static_cast<std::vector<WorldMap>::size_type>(floor_)];
+  }
+  return map_;
+}
 
 std::string ExteriorGame::enterDoor(const std::string& place) {
   if (horse_.isMounted()) {
@@ -292,23 +339,35 @@ std::string ExteriorGame::enterDoor(const std::string& place) {
   if (!room->canEnter(why)) {
     return why;
   }
+  const std::map<std::string, Interior>::const_iterator inside =
+      interiors_.find(door->id);
+  Point2 at;
+  double angle = 0;
+  if (inside == interiors_.end() ||
+      !arrivalBeside(inside->second.floors[0], kInsideDoor, Point2(), at, angle)) {
+    return "That door won't open.";
+  }
   player_.moveTo(room);
   inside_ = true;
   entry_ = door;
-  pictureKey_.clear();
-  passTime(kActionMinutes);
-  return "";
+  interior_ = &inside->second;
+  floor_ = 0;
+  camera_.setPosition(at.x, at.y);
+  camera_.setAngle(angle);
+  previous_ = FrameBuffer(0, 0);
+  return room->describe();
 }
 
 std::string ExteriorGame::leaveBuilding() {
   inside_ = false;
+  interior_ = nullptr;
+  floor_ = 0;
   if (entry_ != nullptr) {
     camera_.setPosition(entry_->doorX + 0.5, entry_->doorY + 0.5);
     camera_.setAngle(facingAway(entry_->facing));
   }
   previous_ = FrameBuffer(0, 0);
   updateRoom();
-  passTime(kActionMinutes);
   return "You step back outside.";
 }
 
@@ -324,8 +383,7 @@ std::string ExteriorGame::runInside(const std::string& typed) {
     return leaveBuilding();
   }
   if (first == "wait") {
-    passTime(kWaitMinutes);
-    return "You wait. Time passes.";
+    return waitAnHour();
   }
   if (first == "mount" || first == "ride" || first == "dismount") {
     return "Your horse is waiting outside.";
@@ -344,76 +402,87 @@ std::string ExteriorGame::runInside(const std::string& typed) {
   }
   const Room* before = player_.getCurrentRoom();
   const std::string result = command->execute(cmd, player_, state_);
-  if (player_.getCurrentRoom() != before) {
-    if (isOutdoorRoom(player_.getCurrentRoom())) {
-      return leaveBuilding();
-    }
-    passTime(kActionMinutes);
-  } else if (result.compare(0, 6, "Taken:") == 0 ||
-             result.compare(0, 8, "Dropped:") == 0) {
-    passTime(kActionMinutes);
+  if (player_.getCurrentRoom() != before &&
+      isOutdoorRoom(player_.getCurrentRoom())) {
+    return leaveBuilding();
   }
   return result;
 }
 
-void ExteriorGame::drawInside(int cols, int rows) {
-  const Room* room = player_.getCurrentRoom();
-  const int pictureRows = rows - kInsideTextRows;
-  std::string out;
-  const std::string key =
-      room->getId() + "/" +
-      std::to_string(static_cast<int>(room->sceneKind())) + "/" +
-      std::to_string(state_.getDay());
-  if (key != pictureKey_) {
-    const GreyImage source =
-        scenes_ != nullptr
-            ? scenes_->sceneFor(room->getId(), room->sceneKind())
-            : makePlaceholder(room->sceneKind());
-    GreyImage fitted(cols, pictureRows);
-    for (int y = 0; y < pictureRows; ++y) {
-      for (int x = 0; x < cols; ++x) {
-        fitted.set(x, y, source.get(x * source.width() / cols,
-                                    y * source.height() / pictureRows));
-      }
-    }
-    out = "\033[0m\033[2J\033[H" +
-          renderScene(fitted, state_.getDay(),
-                      plain_ ? ColourMode::Plain : ColourMode::Grey);
-    pictureKey_ = key;
-  }
-  const std::string::size_type width =
-      static_cast<std::string::size_type>(cols - 1);
-  std::vector<std::string> lines = wrap(room->describe(), width);
-  if (!message_.empty()) {
-    const std::vector<std::string> extra = wrap(message_, width);
-    lines.insert(lines.end(), extra.begin(), extra.end());
-  }
-  out += moveTo(pictureRows + 1) +
-         (upper(room->getName()) + "   " + clock_.format()).substr(0, width);
-  const int textRows = kInsideTextRows - 2;
-  const int skip = std::max(0, static_cast<int>(lines.size()) - textRows);
-  for (int i = 0; i < textRows; ++i) {
-    out += moveTo(pictureRows + 2 + i);
-    const int at = skip + i;
-    if (at < static_cast<int>(lines.size())) {
-      out += lines[at].substr(0, width);
-    }
-  }
-  out += moveTo(rows) + ("> " + input_ + "_").substr(0, width);
-  screen_.write(out);
-}
-
 void ExteriorGame::walk(double direction) {
-  if (camera_.step(map_, direction * kWalkStep * horse_.speedFactor())) {
-    passTime(kStepMinutes);
+  if (inside_) {
+    walkInside(direction);
+    return;
   }
+  camera_.step(map_, direction * kWalkStep * horse_.speedFactor());
   horse_.follow(Point2(camera_.x(), camera_.y()));
   updateRoom();
 }
 
+void ExteriorGame::walkInside(double direction) {
+  const WorldMap& level = here();
+  camera_.step(level, direction * kWalkStep);
+  const double ahead = direction > 0 ? kProbe : -kProbe;
+  const char front = level.tile(
+      static_cast<int>(std::floor(camera_.x() + camera_.dirX() * ahead)),
+      static_cast<int>(std::floor(camera_.y() + camera_.dirY() * ahead)));
+  if (front == kInsideDoor) {
+    message_ = leaveBuilding();
+  } else if (front == kStairsUp) {
+    message_ = climb(1);
+  } else if (front == kStairsDown) {
+    message_ = climb(-1);
+  }
+}
+
+std::string ExteriorGame::climb(int delta) {
+  const int target = floor_ + delta;
+  if (target < 0 || target >= static_cast<int>(interior_->floors.size())) {
+    return kBlockedStairs;
+  }
+  const std::vector<WorldMap>::size_type t =
+      static_cast<std::vector<WorldMap>::size_type>(target);
+  Point2 at;
+  double angle = 0;
+  if (!arrivalBeside(interior_->floors[t], delta > 0 ? kStairsDown : kStairsUp,
+                     Point2(camera_.x(), camera_.y()), at, angle)) {
+    return kBlockedStairs;
+  }
+  const std::string id =
+      t < interior_->rooms.size() && !interior_->rooms[t].empty()
+          ? interior_->rooms[t]
+          : entry_->roomId;
+  Room* room = world_.getRoom(id);
+  if (room == nullptr) {
+    return kBlockedStairs;
+  }
+  std::string why;
+  if (!room->canEnter(why)) {
+    return why;
+  }
+  player_.moveTo(room);
+  floor_ = target;
+  camera_.setPosition(at.x, at.y);
+  camera_.setAngle(angle);
+  return std::string(delta > 0 ? "You climb the stairs.\n"
+                               : "You go down the stairs.\n") +
+         room->describe();
+}
+
 void ExteriorGame::passTime(int minutes) {
+  if (minutes <= 0 || clock_.atLimit()) {
+    return;
+  }
   const int midnights = clock_.advance(minutes);
   state_.setDay(state_.getDay() + midnights);
+  if (clock_.atLimit()) {
+    message_ = kLate;
+  }
+}
+
+std::string ExteriorGame::waitAnHour() {
+  passTime(kWaitMinutes);
+  return clock_.atLimit() ? kLate : "You wait. Time passes.";
 }
 
 const std::string& ExteriorGame::inputLine() const { return input_; }
@@ -438,6 +507,11 @@ std::string ExteriorGame::describeHere() const {
 }
 
 std::string ExteriorGame::statusLine() const {
+  if (inside_) {
+    return upper(player_.getCurrentRoom()->getName()) +
+           floorName(floor_, interior_->floors.size()) + "   " +
+           clock_.format() + "   on foot";
+  }
   const Zone* zone = map_.zoneAt(camera_.x(), camera_.y());
   std::string place = "OPEN DESERT";
   if (zone != nullptr) {
@@ -448,12 +522,12 @@ std::string ExteriorGame::statusLine() const {
          (horse_.isMounted() ? "   riding" : "   on foot");
 }
 
-std::string ExteriorGame::textArea(int cols, int rows) const {
+std::string ExteriorGame::textArea(int cols, int rows, int textRows) const {
   const std::string::size_type width = static_cast<std::string::size_type>(cols - 1);
   std::vector<std::string> lines = wrap(message_, width);
-  std::string out = moveTo(rows - 3) + statusLine().substr(0, width);
-  for (int i = 0; i < 2; ++i) {
-    out += moveTo(rows - 2 + i);
+  std::string out = moveTo(rows - textRows + 1) + statusLine().substr(0, width);
+  for (int i = 0; i < textRows - 2; ++i) {
+    out += moveTo(rows - textRows + 2 + i);
     if (static_cast<std::vector<std::string>::size_type>(i) < lines.size()) {
       out += lines[i].substr(0, width);
     }

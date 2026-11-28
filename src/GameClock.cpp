@@ -5,26 +5,41 @@
 
 namespace {
 
-const int kMinutesPerDay = 24 * 60;
+const long kMinutesPerDay = 24 * 60;
+
+long wrapDay(long m) { return ((m % kMinutesPerDay) + kMinutesPerDay) % kMinutesPerDay; }
 
 }  // namespace
 
-GameClock::GameClock(int minutes)
-    : minutes_(((minutes % kMinutesPerDay) + kMinutesPerDay) % kMinutesPerDay) {}
+GameClock::GameClock(int minutes, int limit)
+    : total_(wrapDay(minutes)), limit_(-1) {
+  if (limit != kNoLimit) {
+    limit_ = wrapDay(limit);
+    if (limit_ <= total_) {
+      limit_ += kMinutesPerDay;  // the limit hour on the next day
+    }
+  }
+}
 
-int GameClock::minutes() const { return minutes_; }
+int GameClock::minutes() const { return static_cast<int>(total_ % kMinutesPerDay); }
 
 int GameClock::advance(int minutes) {
   if (minutes <= 0) {
     return 0;
   }
-  const int total = minutes_ + minutes;
-  minutes_ = total % kMinutesPerDay;
-  return total / kMinutesPerDay;
+  long next = total_ + minutes;
+  if (limit_ >= 0 && next > limit_) {
+    next = limit_;
+  }
+  const int midnights = static_cast<int>(next / kMinutesPerDay - total_ / kMinutesPerDay);
+  total_ = next;
+  return midnights;
 }
+
+bool GameClock::atLimit() const { return limit_ >= 0 && total_ >= limit_; }
 
 std::string GameClock::format() const {
   char buf[16];
-  std::snprintf(buf, sizeof(buf), "%02d:%02d", minutes_ / 60, minutes_ % 60);
+  std::snprintf(buf, sizeof(buf), "%02d:%02d", minutes() / 60, minutes() % 60);
   return buf;
 }

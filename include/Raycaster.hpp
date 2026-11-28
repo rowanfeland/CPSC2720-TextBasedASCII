@@ -29,6 +29,8 @@ struct RenderInput {
   bool riding;          ///< Draw the horse's ears, mane and reins at the bottom.
   bool showHorse;       ///< Draw the horse standing in the world.
   Point2 horse;         ///< Where the horse stands (when shown).
+  bool indoors;         ///< Draw a ceiling instead of sky, sun and mountains.
+  Rgb ceiling;          ///< Ceiling colour when indoors.
 
   /** @brief On-foot view of a map from a camera, at sunset. */
   RenderInput(const WorldMap& world, const Camera& camera);

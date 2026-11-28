@@ -117,3 +117,31 @@ TEST(WorldMapTest, ZoneAt) {
   EXPECT_EQ("outer", map.zoneAt(5.5, 4.5)->roomId);
   EXPECT_EQ(nullptr, map.zoneAt(40.0, 40.0));
 }
+
+TEST(WorldMapTest, FootprintAndOverhangs) {
+  WorldMap map;
+  parseTownMap("....\n.aa.\n.aa.\n", map);
+  const Rect fp = map.footprint('a');
+  EXPECT_EQ(1, fp.x);
+  EXPECT_EQ(1, fp.y);
+  EXPECT_EQ(2, fp.width);
+  EXPECT_EQ(2, fp.height);
+  EXPECT_EQ(0, map.footprint('z').width);
+  const Overhang o = {0.9, 0.05, false};
+  map.addOverhang(0, 0, o);
+  map.addOverhang(-1, 0, o);  // off the map: ignored
+  map.addOverhang(9, 9, o);
+  EXPECT_EQ(1u, map.overhangsAt(0, 0).size());
+  EXPECT_TRUE(map.overhangsAt(1, 0).empty());
+  EXPECT_TRUE(map.overhangsAt(-1, 0).empty());
+  EXPECT_TRUE(map.overhangsAt(0, 99).empty());
+}
+
+TEST(WorldMapTest, FloorAndStairwellGround) {
+  WorldMap map;
+  std::ostringstream warn;
+  parseTownMap("::d\n", map);
+  parseBuildings("d down \"\" 0.35 stairs_down 1,1,1 2,2,2 0,0 S x\n", map, warn);
+  EXPECT_TRUE(map.groundAt(0.5, 0.5) == Ground::Floor);
+  EXPECT_TRUE(map.groundAt(2.5, 0.5) == Ground::Stairwell);
+}

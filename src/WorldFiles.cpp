@@ -3,6 +3,7 @@
 #include <dirent.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cctype>
 #include <fstream>
 #include <ostream>
@@ -12,6 +13,8 @@
 
 #include "Geometry.hpp"
 #include "Rgb.hpp"
+#include "Sprite.hpp"
+#include "WallTextures.hpp"
 #include "WorldMap.hpp"
 
 namespace {
@@ -109,8 +112,18 @@ bool parseBuildingLine(const std::string& line, BuildingDef& b,
     why = "unclosed quote";
     return false;
   }
-  if (t.size() != 10) {
-    why = "expected 10 fields";
+  bool extrasOk = t.size() >= 10 && t.size() <= 12;
+  for (std::vector<std::string>::size_type i = 10; extrasOk && i < t.size(); ++i) {
+    if (t[i] == "balcony") {
+      b.balcony = true;
+    } else if (t[i] == "porch") {
+      b.porch = true;
+    } else {
+      extrasOk = false;
+    }
+  }
+  if (!extrasOk) {
+    why = "expected 10 fields, optionally followed by: balcony, porch";
     return false;
   }
   if (t[0].size() != 1 || t[0][0] < 'a' || t[0][0] > 'z') {
@@ -324,6 +337,71 @@ void loadSprites(const std::string& dir, WorldMap& map, std::ostream& warn) {
 
 }  // namespace
 
+namespace {
+
+bool toClockTime(const std::string& s, int& out) {
+  if (s.size() != 5 || s[2] != ':') {
+    return false;
+  }
+  int h = 0;
+  int m = 0;
+  if (!toInt(s.substr(0, 2), h) || !toInt(s.substr(3, 2), m) || h < 0 ||
+      h > 23 || m < 0 || m > 59) {
+    return false;
+  }
+  out = h * 60 + m;
+  return true;
+}
+
+bool applySetting(const std::string& line, WorldSettings& s) {
+  std::istringstream in(line);
+  std::string name;
+  std::string value;
+  std::string extra;
+  if (!(in >> name >> value) || (in >> extra)) {
+    return false;
+  }
+  if (name == "start_time") {
+    return toClockTime(value, s.startMinutes);
+  }
+  if (name == "night_ends") {
+    return toClockTime(value, s.nightEndsMinutes);
+  }
+  if (name == "minutes_per_real_minute") {
+    double speed = 0;
+    if (!toDouble(value, speed) || speed <= 0) {
+      return false;
+    }
+    s.minutesPerRealMinute = speed;
+    return true;
+  }
+  return false;
+}
+
+}  // namespace
+
+int parseSettings(const std::string& text, WorldMap& map, std::ostream& warn) {
+  const std::vector<std::string> lines = splitLines(text);
+  WorldSettings settings = map.settings();
+  int applied = 0;
+  for (std::vector<std::string>::size_type i = 0; i < lines.size(); ++i) {
+    if (isSkippable(lines[i])) {
+      continue;
+    }
+    WorldSettings attempt = settings;
+    if (applySetting(lines[i], attempt)) {
+      settings = attempt;
+      ++applied;
+    } else {
+      warn << "world.txt line " << (i + 1)
+           << " skipped: expected start_time HH:MM, night_ends HH:MM or "
+              "minutes_per_real_minute N\n";
+    }
+  }
+  map.setSettings(settings);
+  return applied;
+}
+
 void validateWorld(WorldMap& map, std::ostream& warn) {
   const std::vector<BuildingDef>& buildings = map.buildings();
   for (std::vector<BuildingDef>::size_type i = 0; i < buildings.size(); ++i) {
@@ -333,6 +411,108 @@ void validateWorld(WorldMap& map, std::ostream& warn) {
            << "," << b.doorY
            << ") is on a blocked tile, so it can't be entered.\n";
       map.disableDoor(i);
+    }
+  }
+}
+
+namespace {
+
+const double kPostInset = 0.1;     // posts stand this far in from the edge
+const double kPostSpacing = 2.0;   // tiles between posts
+const double kDoorClearance = 0.8; // no post this close to the door
+
+bool openTile(const WorldMap& map, int x, int y) {
+  const char c = map.tile(x, y);
+  return c != '#' && c != 'F' && map.buildingAt(x, y) == nullptr;
+}
+
+/** Slabs for one tile in front of b. Returns the highest slab's underside. */
+double hangSlabs(WorldMap& map, const BuildingDef& b, int x, int y) {
+  double highest = 0;
+  if (b.balcony) {
+    for (int s = 1; s < storeyCount(b); ++s) {
+      const Overhang o = {balconyFloor(s), 0.06, true};
+      map.addOverhang(x, y, o);
+      highest = std::max(highest, o.bottom);
+    }
+  }
+  if (b.porch && highest == 0) {
+    const Overhang o = {kPorchHeight, 0.06, false};
+    map.addOverhang(x, y, o);
+    highest = o.bottom;
+  }
+  return highest;
+}
+
+}  // namespace
+
+void addPorches(WorldMap& map) {
+  const std::vector<BuildingDef> buildings = map.buildings();
+  for (std::vector<BuildingDef>::size_type i = 0; i < buildings.size(); ++i) {
+    const BuildingDef& b = buildings[i];
+    const Rect fp = map.footprint(b.letter);
+    if (!(b.porch || b.balcony) || fp.width == 0) {
+      continue;
+    }
+    const bool alongX = b.facing == 'N' || b.facing == 'S';
+    const int start = alongX ? fp.x : fp.y;
+    const int length = alongX ? fp.width : fp.height;
+    int row = 0;  // the row (or column) in front of the facade
+    double edge = 0;  // where posts stand across it
+    switch (b.facing) {
+      case 'S':
+        row = fp.y + fp.height;
+        edge = row + 1 - kPostInset;
+        break;
+      case 'N':
+        row = fp.y - 1;
+        edge = row + kPostInset;
+        break;
+      case 'E':
+        row = fp.x + fp.width;
+        edge = row + 1 - kPostInset;
+        break;
+      default:
+        row = fp.x - 1;
+        edge = row + kPostInset;
+        break;
+    }
+    double highest = 0;
+    for (int a = start; a < start + length; ++a) {
+      const int x = alongX ? a : row;
+      const int y = alongX ? row : a;
+      if (openTile(map, x, y)) {
+        highest = std::max(highest, hangSlabs(map, b, x, y));
+      }
+    }
+    if (highest == 0) {
+      continue;
+    }
+    Sprite post;
+    post.width = 0.1;
+    post.height = highest;
+    post.rows.push_back("P");
+    post.palette['P'] = kRailColour;
+    const std::string name = std::string("porch_post_") + b.letter;
+    map.addSprite(name, post);
+    const double door = (alongX ? b.doorX : b.doorY) + 0.5;
+    std::vector<double> spots;
+    spots.push_back(start + kPostInset);
+    for (double s = start + kPostSpacing; s < start + length - 1; s += kPostSpacing) {
+      spots.push_back(s);
+    }
+    spots.push_back(start + length - kPostInset);
+    for (std::vector<double>::size_type k = 0; k < spots.size(); ++k) {
+      const int cell = static_cast<int>(std::floor(spots[k]));
+      const bool onSlab = alongX ? openTile(map, cell, row) : openTile(map, row, cell);
+      if (!onSlab || std::fabs(spots[k] - door) < kDoorClearance) {
+        continue;
+      }
+      Prop p;
+      p.sprite = name;
+      p.pos = alongX ? Point2(spots[k], edge) : Point2(edge, spots[k]);
+      p.blocking = true;
+      map.addProp(p);
     }
   }
 }
@@ -362,10 +542,16 @@ WorldMap loadWorld(const std::string& dir, std::ostream& warn) {
   }
   loadSprites(dir + "/sprites", map, warn);
   validateWorld(map, warn);
+  addPorches(map);
   if (map.isBlocked(map.start().x, map.start().y)) {
     warn << "The start in " << dir
          << "/town.map is blocked; using a small built-in street.\n";
     return defaultWorld();
+  }
+  if (readFile(dir + "/world.txt", text)) {
+    parseSettings(text, map, warn);
+  } else {
+    warn << "Missing " << dir << "/world.txt\n";
   }
   SkyModel sky;
   if (sky.load(dir + "/sky.txt", warn)) {

@@ -15,7 +15,7 @@
 #include "Sprite.hpp"
 
 /** @brief What the ground looks like on a tile. */
-enum class Ground { Sand, Street, Boardwalk, Grass, Salt };
+enum class Ground { Sand, Street, Boardwalk, Grass, Salt, Floor, Stairwell };
 
 /** @brief A position in tile units; (x + 0.5, y + 0.5) is a tile's centre. */
 struct Point2 {
@@ -39,6 +39,15 @@ struct BuildingDef {
   int doorX;           ///< Tile just outside the door.
   int doorY;           ///< Tile just outside the door.
   char facing;         ///< Front wall faces 'N', 'S', 'E' or 'W'.
+  bool balcony = false;  ///< Railed balcony over the boardwalk, each upper storey.
+  bool porch = false;    ///< Porch roof on posts over the boardwalk.
+};
+
+/** @brief A flat slab hanging over a tile: a porch roof or balcony floor. */
+struct Overhang {
+  double bottom;     ///< Height of its underside, in tiles.
+  double thickness;  ///< How thick the slab is.
+  bool rail;         ///< A railing stands on its outer edges.
 };
 
 /** @brief A named area of the map that counts as one location. */
@@ -53,6 +62,19 @@ struct Prop {
   std::string sprite;  ///< Sprite name: data/world/sprites/<name>.txt.
   Point2 pos;          ///< Where it stands.
   bool blocking;       ///< Whether it stops the player.
+};
+
+/** @brief Settings from world.txt: start time, night end, clock speed. */
+struct WorldSettings {
+  int startMinutes;              ///< When the game starts (minute of day).
+  int nightEndsMinutes;          ///< The clock stops here (minute of day).
+  double minutesPerRealMinute;   ///< Game minutes per real minute.
+
+  /** @brief Defaults: 17:30 start, stop at 04:00, 30x speed. */
+  WorldSettings()
+      : startMinutes(17 * 60 + 30),
+        nightEndsMinutes(4 * 60),
+        minutesPerRealMinute(30.0) {}
 };
 
 /** @brief Blocking props stop the player within this distance. */
@@ -133,11 +155,26 @@ class WorldMap {
   /** @brief The sprite with this name, or nullptr. */
   const Sprite* sprite(const std::string& name) const;
 
+  /** @brief Replaces the world settings. */
+  void setSettings(const WorldSettings& s);
+
+  /** @brief Start time, night end and clock speed. */
+  const WorldSettings& settings() const;
+
   /** @brief Replaces the sky keyframes. */
   void setSky(const SkyModel& sky);
 
   /** @brief Sky colours and light through the day. */
   const SkyModel& sky() const;
+
+  /** @brief Smallest box around every tile with this letter (0 x 0 if none). */
+  Rect footprint(char letter) const;
+
+  /** @brief Hangs a slab over tile (x, y). Ignored off the map. */
+  void addOverhang(int x, int y, const Overhang& o);
+
+  /** @brief Slabs over tile (x, y); empty off the map or where there are none. */
+  const std::vector<Overhang>& overhangsAt(int x, int y) const;
 
  private:
   std::vector<std::string> rows_;
@@ -149,6 +186,8 @@ class WorldMap {
   std::vector<Prop> props_;
   std::map<std::string, Sprite> sprites_;
   SkyModel sky_;
+  WorldSettings settings_;
+  std::vector<std::vector<Overhang> > overhangs_;
 };
 
 #endif  // WORLDMAP_HPP_INCLUDED

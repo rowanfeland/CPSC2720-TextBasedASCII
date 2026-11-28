@@ -1,0 +1,5 @@
+# no door, so the game uses the plain box
+floor
+###
+#.#
+###

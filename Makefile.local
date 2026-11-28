@@ -42,7 +42,7 @@ coverage:
 	lcov --summary coverage.info
 
 static:
-	cppcheck --enable=all --suppress=missingIncludeSystem --suppress=unusedFunction --inline-suppr --error-exitcode=1 -Iinclude include src
+	cppcheck --enable=all --suppress=missingIncludeSystem --suppress=unusedFunction --suppress=normalCheckLevelMaxBranches --inline-suppr --error-exitcode=1 -Iinclude include src
 
 clean:
 	rm -rf playGame testGame coverage coverage.info *.gcda *.gcno *.gcov

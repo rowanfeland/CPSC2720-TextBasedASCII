@@ -39,10 +39,24 @@ int parseZones(const std::string& text, WorldMap& map, std::ostream& warn);
 int parseProps(const std::string& text, WorldMap& map, std::ostream& warn);
 
 /**
+ * @brief Reads world.txt: "start_time HH:MM", "night_ends HH:MM",
+ * "minutes_per_real_minute N". Unknown or bad lines are skipped.
+ * @return Number of settings applied.
+ */
+int parseSettings(const std::string& text, WorldMap& map, std::ostream& warn);
+
+/**
  * @brief Checks a loaded world: doors on blocked tiles are turned off
  * (with a warning naming the building).
  */
 void validateWorld(WorldMap& map, std::ostream& warn);
+
+/**
+ * @brief Builds porch roofs and balconies: for every building marked porch or
+ * balcony, hangs slabs over each open tile in the row in front of its front
+ * wall, and stands blocking posts along the outer edge (clear of the door).
+ */
+void addPorches(WorldMap& map);
 
 /**
  * @brief Loads town.map, buildings.txt, zones.txt, props.txt and every .txt

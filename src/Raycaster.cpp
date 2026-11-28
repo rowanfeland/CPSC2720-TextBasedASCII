@@ -65,6 +65,14 @@ Rgb groundColour(Ground g, double wx, double wy) {
       return scale(Rgb(150, 138, 78), 0.85 + 0.25 * n);
     case Ground::Salt:
       return scale(Rgb(236, 232, 220), 0.96 + 0.04 * n);
+    case Ground::Floor: {
+      const Rgb c = scale(Rgb(118, 82, 52), 0.92 + 0.08 * n);
+      return (wy * 4 - std::floor(wy * 4)) < 0.1 ? scale(c, 0.68) : c;
+    }
+    case Ground::Stairwell: {
+      const double t = wy * 6 - std::floor(wy * 6);
+      return t < 0.2 ? Rgb(70, 50, 34) : Rgb(26, 18, 12);  // steps going down
+    }
     default:
       return scale(Rgb(214, 178, 126), 0.95 + 0.05 * n);
   }
@@ -143,6 +151,116 @@ void drawGround(const RenderInput& in, FrameBuffer& f, double horizon,
   }
 }
 
+/** Beamed ceiling over an interior. Sets depth so far walls stay behind it. */
+void drawCeiling(const RenderInput& in, FrameBuffer& f,
+                 std::vector<double>& depth, double horizon, double focal) {
+  const int w = f.width();
+  const double above = kRoomHeight - in.eyeHeight;
+  for (int y = 0; y + 0.5 < horizon && y < f.height(); ++y) {
+    const double dist = above * focal / (horizon - y - 0.5);
+    for (int x = 0; x < w; ++x) {
+      const double cx = 2.0 * x / w - 1.0;
+      const double wx = in.cam.x() + dist * (in.cam.dirX() + in.cam.planeX() * cx);
+      const double beam = wx * 2 - std::floor(wx * 2);
+      const Rgb c = beam < 0.16 ? scale(in.ceiling, 0.6) : in.ceiling;
+      f.set(x, y, mix(scale(c, in.sky.light), in.sky.horizon, fogAmount(dist)));
+      depth[static_cast<std::vector<double>::size_type>(y) * w + x] = dist;
+    }
+  }
+}
+
+/** Shared per-column ray facts used by the slab drawing. */
+struct Ray {
+  int x;          // screen column
+  double rdx;     // ray direction
+  double rdy;
+  double horizon;
+  double focal;
+};
+
+/** Sets pixel (x, y) if nothing nearer is there yet. */
+void plot(FrameBuffer& f, std::vector<double>& depth, int x, int y,
+          double dist, const Rgb& c) {
+  const std::vector<double>::size_type at =
+      static_cast<std::vector<double>::size_type>(y) * f.width() + x;
+  if (depth[at] > dist) {
+    f.set(x, y, c);
+    depth[at] = dist;
+  }
+}
+
+/** True if list holds a slab at the same height as o. */
+bool hasSlab(const std::vector<Overhang>& list, const Overhang& o) {
+  return std::any_of(list.begin(), list.end(), [&o](const Overhang& p) {
+    return std::fabs(p.bottom - o.bottom) < 1e-6;
+  });
+}
+
+/**
+ * One slab over the tile the ray crosses from distance near to far: its
+ * underside and, where the ray came in from a tile without it, its edge and
+ * railing. side is the grid side crossed on the way in (-1 = ray starts here).
+ */
+void drawSlab(const RenderInput& in, FrameBuffer& f, std::vector<double>& depth,
+              const Ray& r, const Overhang& o, bool edge, double near,
+              double far, int side) {
+  const double eye = in.eyeHeight;
+  const double plane = eye < o.bottom ? o.bottom : o.bottom + o.thickness;
+  if (std::fabs(eye - plane) > 1e-6) {
+    // Underside (or top): rows between where the plane meets near and far.
+    const double k = (eye - plane) * r.focal;
+    const double yNear = r.horizon + k / std::max(near, 0.02);
+    const double yFar = r.horizon + k / far;
+    const int from = std::max(0, static_cast<int>(std::ceil(std::min(yNear, yFar))));
+    const int to = std::min(f.height(),
+                            static_cast<int>(std::ceil(std::max(yNear, yFar))));
+    for (int y = from; y < to; ++y) {
+      const double dist = k / (y + 0.5 - r.horizon);
+      if (dist <= 0) {
+        continue;
+      }
+      const double wx = in.cam.x() + dist * r.rdx;
+      const double wy = in.cam.y() + dist * r.rdy;
+      const double grain = (wx + wy) * 3 - std::floor((wx + wy) * 3);
+      const Rgb c = grain < 0.12 ? Rgb(58, 40, 26) : Rgb(96, 68, 44);
+      plot(f, depth, r.x, y, dist,
+           mix(scale(c, in.sky.light * 0.8), in.sky.horizon, fogAmount(dist)));
+    }
+  }
+  if (!edge || side < 0) {
+    return;
+  }
+  // Edge and railing: a vertical face where the ray entered the tile.
+  const double u = side == 0 ? in.cam.y() + near * r.rdy : in.cam.x() + near * r.rdx;
+  const double line = r.focal / near;
+  const double top = o.bottom + o.thickness + (o.rail ? kRailHeight : 0);
+  const int from = std::max(0, static_cast<int>(std::ceil(r.horizon + (eye - top) * line)));
+  const int to = std::min(f.height(), static_cast<int>(std::ceil(
+                                          r.horizon + (eye - o.bottom) * line)));
+  const double fog = fogAmount(near);
+  for (int y = from; y < to; ++y) {
+    const double v = eye - (y + 0.5 - r.horizon) / line;
+    Rgb c;
+    if (v < o.bottom + o.thickness) {
+      c = Rgb(70, 48, 30);
+    } else if (!railTexel(u, v - o.bottom - o.thickness, c)) {
+      continue;  // see through the railing
+    }
+    plot(f, depth, r.x, y, near,
+         mix(scale(c, in.sky.light), in.sky.horizon, fog));
+  }
+}
+
+void drawSlabs(const RenderInput& in, FrameBuffer& f, std::vector<double>& depth,
+               const Ray& r, const std::vector<Overhang>& here,
+               const std::vector<Overhang>& before, double near, double far,
+               int side) {
+  for (std::vector<Overhang>::size_type i = 0; i < here.size(); ++i) {
+    drawSlab(in, f, depth, r, here[i], !hasSlab(before, here[i]), near, far,
+             side);
+  }
+}
+
 const BuildingDef* wallAt(const WorldMap& map, int x, int y) {
   const BuildingDef* b = map.buildingAt(x, y);
   if (b != nullptr) {
@@ -196,8 +314,18 @@ void drawWallColumn(const RenderInput& in, FrameBuffer& f,
   double clipBottom = f.height();
   const BuildingDef* previous = nullptr;
   int hits = 0;
+  const Ray ray = {x, rdx, rdy, horizon, focal};
+  double enteredAt = 0;  // distance where the ray entered tile (mx, my)
+  int enteredSide = -1;  // -1: the ray starts in this tile
+  const std::vector<Overhang>* before = &map.overhangsAt(-1, -1);
 
   for (int step = 0; step < kMaxRaySteps && hits < kMaxHits; ++step) {
+    const std::vector<Overhang>& here = map.overhangsAt(mx, my);
+    if (!here.empty()) {
+      drawSlabs(in, f, depth, ray, here, *before, enteredAt,
+                std::min(sdx, sdy), enteredSide);
+    }
+    before = &here;
     int side = 0;
     if (sdx < sdy) {
       sdx += ddx;
@@ -210,6 +338,8 @@ void drawWallColumn(const RenderInput& in, FrameBuffer& f,
     if (mx < 0 || my < 0 || mx >= map.width() || my >= map.height()) {
       return;
     }
+    enteredAt = side == 0 ? sdx - ddx : sdy - ddy;
+    enteredSide = side;
     const BuildingDef* hit = wallAt(map, mx, my);
     if (hit == nullptr || hit == previous) {
       previous = hit;
@@ -228,6 +358,9 @@ void drawWallColumn(const RenderInput& in, FrameBuffer& f,
     const int to = std::min(static_cast<int>(clipBottom),
                             static_cast<int>(std::ceil(bottom)));
     for (int y = from; y < to; ++y) {
+      if (depth[static_cast<std::vector<double>::size_type>(y) * w + x] <= perp) {
+        continue;  // a ceiling or slab nearer than this wall
+      }
       const double v = (bottom - y - 0.5) / line;
       bool glows = false;
       Rgb c = wallTexel(*hit, u, v, facade, night, glows);
@@ -360,7 +493,9 @@ RenderInput::RenderInput(const WorldMap& world, const Camera& camera)
       eyeHeight(0.5),
       riding(false),
       showHorse(false),
-      horse(0, 0) {}
+      horse(0, 0),
+      indoors(false),
+      ceiling(78, 56, 38) {}
 
 void renderView(const RenderInput& in, FrameBuffer& frame,
                 std::vector<double>& depth) {
@@ -372,9 +507,13 @@ void renderView(const RenderInput& in, FrameBuffer& frame,
   }
   const double horizon = h * kHorizonFraction;
   const double focal = w * 0.5;
-  drawSky(in, frame, horizon);
-  drawSunOrMoon(in, frame, horizon);
-  drawMountains(in, frame, horizon);
+  if (in.indoors) {
+    drawCeiling(in, frame, depth, horizon, focal);
+  } else {
+    drawSky(in, frame, horizon);
+    drawSunOrMoon(in, frame, horizon);
+    drawMountains(in, frame, horizon);
+  }
   drawGround(in, frame, horizon, focal);
   for (int x = 0; x < w; ++x) {
     drawWallColumn(in, frame, depth, x, horizon, focal);

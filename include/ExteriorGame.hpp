@@ -6,6 +6,7 @@
 #ifndef EXTERIORGAME_HPP_INCLUDED
 #define EXTERIORGAME_HPP_INCLUDED
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -15,11 +16,12 @@
 #include "GameClock.hpp"
 #include "GameState.hpp"
 #include "Horse.hpp"
+#include "Interior.hpp"
 #include "IKeyInput.hpp"
 #include "IScreen.hpp"
 #include "Key.hpp"
 #include "Player.hpp"
-#include "SceneLibrary.hpp"
+#include "TimeSource.hpp"
 #include "World.hpp"
 #include "WorldMap.hpp"
 
@@ -31,8 +33,8 @@ const int kMinCols = 80;
 const int kMinRows = 24;
 /** @brief How close you must stand to a door to enter. */
 const double kEnterRange = 1.5;
-/** @brief Rows under the picture when inside a location. */
-const int kInsideTextRows = 8;
+/** @brief Rows under the view indoors: status, four message lines, input. */
+const int kInsideTextRows = 6;
 /** @brief Longest command the input line accepts. */
 const std::string::size_type kMaxInput = 60;
 
@@ -77,11 +79,26 @@ class ExteriorGame {
   /** @brief The time of day. */
   const GameClock& clock() const;
 
-  /** @brief True while you are inside a location screen. */
+  /** @brief True while you are inside a building. */
   bool isInside() const;
 
-  /** @brief Pictures for location screens (nullptr = placeholders). */
-  void setScenes(const SceneLibrary* scenes);
+  /** @brief Which floor you are on inside (0 = ground floor). */
+  int floor() const;
+
+  /**
+   * @brief Real clock that drives the game clock (nullptr = time only
+   * moves with "wait"). Must outlive the game.
+   */
+  void setTimeSource(ITimeSource* time);
+
+  /** @brief Moves the game clock to match real time passed since last call. */
+  void tick();
+
+  /**
+   * @brief Replaces building interiors (keyed by building id). Until called,
+   * every building has its plain default box.
+   */
+  void setInteriors(const std::map<std::string, Interior>& interiors);
 
   /** @brief What has been typed so far. */
   const std::string& inputLine() const;
@@ -91,16 +108,19 @@ class ExteriorGame {
 
  private:
   void walk(double direction);
+  void walkInside(double direction);
+  std::string climb(int delta);
+  const WorldMap& here() const;
   void passTime(int minutes);
+  std::string waitAnHour();
   std::string enterDoor(const std::string& place);
   std::string leaveBuilding();
   std::string runInside(const std::string& typed);
   bool isOutdoorRoom(const Room* room) const;
-  void drawInside(int cols, int rows);
   void updateRoom();
   std::string describeHere() const;
   std::string statusLine() const;
-  std::string textArea(int cols, int rows) const;
+  std::string textArea(int cols, int rows, int textRows) const;
 
   const WorldMap& map_;
   World& world_;
@@ -115,9 +135,14 @@ class ExteriorGame {
   GameClock clock_;
   bool inside_;
   bool tooSmall_;
+  ITimeSource* time_;
+  bool timeStarted_;
+  double lastSeconds_;
+  double carryMinutes_;
   const BuildingDef* entry_;
-  const SceneLibrary* scenes_;
-  std::string pictureKey_;
+  std::map<std::string, Interior> interiors_;
+  const Interior* interior_;
+  int floor_;
   std::string input_;
   std::string message_;
   FrameBuffer previous_;
