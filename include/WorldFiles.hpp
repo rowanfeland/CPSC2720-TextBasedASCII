@@ -52,6 +52,13 @@ int parseSettings(const std::string& text, WorldMap& map, std::ostream& warn);
 void validateWorld(WorldMap& map, std::ostream& warn);
 
 /**
+ * @brief Builds porch roofs and balconies: for every building marked porch or
+ * balcony, hangs slabs over each open tile in the row in front of its front
+ * wall, and stands blocking posts along the outer edge (clear of the door).
+ */
+void addPorches(WorldMap& map);
+
+/**
  * @brief Loads town.map, buildings.txt, zones.txt, props.txt and every .txt
  * file in the sprites folder.
  * Falls back to defaultWorld() (with a warning naming the folder) if

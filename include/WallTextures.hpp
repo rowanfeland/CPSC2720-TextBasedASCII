@@ -12,6 +12,29 @@
 const double kStoreyHeight = 0.7;
 /** @brief Colour of balcony posts and rails. */
 const Rgb kRailColour(92, 62, 38);
+/** @brief Height of the ceiling (and every wall) inside a building. */
+const double kRoomHeight = 1.0;
+/** @brief Height of the low railing around stairs going down. */
+const double kBannisterHeight = 0.35;
+/** @brief Height of a porch roof's underside. */
+const double kPorchHeight = 0.88;
+/** @brief How tall a balcony railing stands above its floor. */
+const double kRailHeight = 0.3;
+
+/**
+ * @brief How many storeys a building has: 1 + each upper row of windows that
+ * fits under the sign. The mine and the well always have one.
+ */
+int storeyCount(const BuildingDef& b);
+
+/** @brief Height of the balcony floor (underside) for upper storey s >= 1. */
+double balconyFloor(int s);
+
+/**
+ * @brief Colour of a balcony railing at (u, v), v measured from the top of
+ * the balcony floor. False where the railing is see-through.
+ */
+bool railTexel(double u, double v, Rgb& out);
 
 /**
  * @brief Colour of one point on a wall.

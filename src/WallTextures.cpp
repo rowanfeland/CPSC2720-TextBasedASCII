@@ -162,31 +162,97 @@ bool windowTexel(const BuildingDef& b, double u, double v, bool night,
   return false;
 }
 
-/**
- * Balcony across storey s >= 1: a floor beam, posts and a top rail.
- * False where (u, v) is not part of a balcony.
- */
-bool balconyTexel(const BuildingDef& b, double u, double v, Rgb& out) {
-  if (!b.balcony) {
-    return false;
-  }
-  for (int s = 1; storeyFits(b, s); ++s) {
-    const double base = kWindowBottom + kStoreyHeight * s - kBalconyDrop;
-    if (v >= base && v < base + 0.05) {
-      out = kBeam;
-      return true;
+/** Inside walls: upright boards over a dark wainscot, windows on the front. */
+Rgb insideTexel(const BuildingDef& b, double u, double v, bool facade,
+                bool night, bool& glows) {
+  const double fu = frac(u);
+  if (facade && static_cast<int>(std::floor(u)) % 2 == 0 && fu > 0.25 &&
+      fu < 0.75 && v > 0.4 && v < 0.78) {
+    if (fu < 0.3 || fu > 0.7 || v < 0.45 || v > 0.73) {
+      return b.trim;
     }
-    const bool post = frac(u * 6) < 0.16;
-    if ((v >= base + 0.26 && v < base + 0.30) ||
-        (post && v >= base + 0.05 && v < base + 0.26)) {
-      out = kRailColour;
-      return true;
-    }
+    glows = !night;  // daylight through the glass
+    return night ? Rgb(22, 28, 48) : Rgb(214, 222, 228);
   }
-  return false;
+  if (v < 0.05 || v > kRoomHeight - 0.05) {
+    return kBeam;  // skirting board and cornice
+  }
+  const Rgb wood = mix(b.base, Rgb(120, 84, 54), 0.45);
+  if (v < 0.32) {
+    const Rgb panel = scale(wood, 0.62);
+    return frac(u * 3) < 0.06 || (v > 0.29) ? scale(panel, 0.7) : panel;
+  }
+  Rgb c = scale(wood, 0.88 + 0.12 * noise(static_cast<int>(u * 5), 3));
+  if (frac(u * 5) < 0.07) {
+    c = scale(c, 0.7);
+  }
+  return c;
+}
+
+/** The way out, seen from inside: a framed door. */
+Rgb exitTexel(const BuildingDef& b, double u, double v) {
+  const double fu = frac(u);
+  if (v < 0.86 && fu > 0.2 && fu < 0.8) {
+    if (fu < 0.25 || fu > 0.75 || v > 0.81) {
+      return b.trim;
+    }
+    return std::fabs(fu - 0.68) < 0.03 && std::fabs(v - 0.42) < 0.03
+               ? Rgb(200, 170, 90)  // door knob
+               : kDoor;
+  }
+  bool unused = false;
+  return insideTexel(b, u, v, false, false, unused);
+}
+
+/** Stairs going up: eight treads climbing to the ceiling between two posts. */
+Rgb stairsUpTexel(const BuildingDef& b, double u, double v) {
+  const double fu = frac(u);
+  if (fu < 0.06 || fu > 0.94) {
+    return kRailColour;  // newel posts at the sides
+  }
+  const Rgb wood = mix(b.base, Rgb(132, 92, 58), 0.5);
+  const double t = frac(v * 8);
+  if (t > 0.82) {
+    return scale(wood, 1.2);  // the lit edge of a tread
+  }
+  return scale(wood, 0.55 + 0.25 * t);  // riser, shading up to the tread
+}
+
+/** The low railing around stairs going down. */
+Rgb bannisterTexel(double u, double v) {
+  if (v > kBannisterHeight - 0.06 || frac(u * 5) < 0.16) {
+    return kRailColour;
+  }
+  return scale(kRailColour, 0.55);
 }
 
 }  // namespace
+
+int storeyCount(const BuildingDef& b) {
+  if (b.style == "mine" || b.style == "well") {
+    return 1;
+  }
+  int n = 1;
+  while (storeyFits(b, n)) {
+    ++n;
+  }
+  return n;
+}
+
+double balconyFloor(int s) {
+  return kWindowBottom + kStoreyHeight * s - kBalconyDrop;
+}
+
+bool railTexel(double u, double v, Rgb& out) {
+  if (v < 0 || v >= kRailHeight) {
+    return false;
+  }
+  if (v >= kRailHeight - 0.05 || frac(u * 6) < 0.16) {
+    out = kRailColour;
+    return true;
+  }
+  return false;
+}
 
 const BuildingDef& rockWall() {
   static const BuildingDef def =
@@ -208,6 +274,18 @@ Rgb wallTexel(const BuildingDef& b, double u, double v, bool facade, bool night,
   }
   if (b.style == "fence") {
     return fenceTexel(b, u, v);
+  }
+  if (b.style == "inside") {
+    return insideTexel(b, u, v, facade, night, glows);
+  }
+  if (b.style == "inside_door") {
+    return exitTexel(b, u, v);
+  }
+  if (b.style == "stairs_up") {
+    return stairsUpTexel(b, u, v);
+  }
+  if (b.style == "stairs_down") {
+    return bannisterTexel(u, v);
   }
   if (v > b.height - 0.07) {
     return scale(b.trim, 0.55);  // roofline cap
@@ -231,9 +309,6 @@ Rgb wallTexel(const BuildingDef& b, double u, double v, bool facade, bool night,
     return doorTexel(b, frac(u), v);
   }
   Rgb window;
-  if (balconyTexel(b, u, v, window)) {
-    return window;
-  }
   if (windowTexel(b, u, v, night, window, glows)) {
     return window;
   }

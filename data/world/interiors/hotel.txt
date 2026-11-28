@@ -1,0 +1,31 @@
+# The hotel: lobby downstairs, guest rooms upstairs.
+# Copy this file as a starting point for another building: save it as
+# <building id>.txt (the id from buildings.txt), e.g. saloon.txt.
+#
+#   #  wall          .  floor        D  door out (ground floor only)
+#   ^  stairs up     v  stairs down
+#   prop <sprite> x y yes|no   puts a sprite from ../sprites on this floor
+#
+# Comment lines start with "# " (a hash, then a space).
+
+floor hotel_lobby
+############
+#^.........#
+#..........#
+#...####...#
+#..........#
+#..........#
+#..........#
+#####D######
+prop barrel 9.5 1.5 yes
+prop barrel 10.5 1.5 yes
+
+floor hotel_room
+############
+#v...#.....#
+#....#.....#
+#..........#
+#....#.....#
+#....#.....#
+#....#.....#
+############

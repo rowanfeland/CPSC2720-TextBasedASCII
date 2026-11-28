@@ -33,6 +33,9 @@ void WorldMap::setTiles(const std::vector<std::string>& rows) {
   rows_ = rows;
   height_ = static_cast<int>(rows.size());
   width_ = rows.empty() ? 0 : static_cast<int>(rows[0].size());
+  overhangs_.assign(
+      static_cast<std::vector<Overhang>::size_type>(width_) * height_,
+      std::vector<Overhang>());
 }
 
 void WorldMap::setStart(const Point2& p) { start_ = p; }
@@ -81,7 +84,14 @@ void WorldMap::disableDoor(std::size_t index) {
 }
 
 Ground WorldMap::groundAt(double x, double y) const {
-  switch (tile(cellOf(x), cellOf(y))) {
+  const char c = tile(cellOf(x), cellOf(y));
+  if (c >= 'a' && c <= 'z') {
+    const BuildingDef* b = buildingAt(cellOf(x), cellOf(y));
+    if (b != nullptr && b->style == "stairs_down") {
+      return Ground::Stairwell;
+    }
+  }
+  switch (c) {
     case '=':
       return Ground::Street;
     case '_':
@@ -90,6 +100,8 @@ Ground WorldMap::groundAt(double x, double y) const {
       return Ground::Grass;
     case '~':
       return Ground::Salt;
+    case ':':
+      return Ground::Floor;
     default:
       return Ground::Sand;
   }
@@ -157,6 +169,40 @@ void WorldMap::setSettings(const WorldSettings& s) { settings_ = s; }
 const WorldSettings& WorldMap::settings() const { return settings_; }
 
 const SkyModel& WorldMap::sky() const { return sky_; }
+
+Rect WorldMap::footprint(char letter) const {
+  int x0 = width_;
+  int y0 = height_;
+  int x1 = -1;
+  int y1 = -1;
+  for (int y = 0; y < height_; ++y) {
+    for (int x = 0; x < width_; ++x) {
+      if (rows_[y][x] == letter) {
+        x0 = std::min(x0, x);
+        y0 = std::min(y0, y);
+        x1 = std::max(x1, x);
+        y1 = std::max(y1, y);
+      }
+    }
+  }
+  return x1 < 0 ? Rect() : Rect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+}
+
+void WorldMap::addOverhang(int x, int y, const Overhang& o) {
+  if (x >= 0 && y >= 0 && x < width_ && y < height_) {
+    overhangs_[static_cast<std::vector<Overhang>::size_type>(y) * width_ + x]
+        .push_back(o);
+  }
+}
+
+const std::vector<Overhang>& WorldMap::overhangsAt(int x, int y) const {
+  static const std::vector<Overhang> none;
+  if (x < 0 || y < 0 || x >= width_ || y >= height_) {
+    return none;
+  }
+  return overhangs_[static_cast<std::vector<Overhang>::size_type>(y) * width_ +
+                    x];
+}
 
 const Sprite* WorldMap::sprite(const std::string& name) const {
   const std::map<std::string, Sprite>::const_iterator it = sprites_.find(name);

@@ -10,6 +10,7 @@
 #include "GameState.hpp"
 #include "IKeyInput.hpp"
 #include "IScreen.hpp"
+#include "Interior.hpp"
 #include "Key.hpp"
 #include "LockedRoom.hpp"
 #include "Player.hpp"
@@ -394,14 +395,18 @@ TEST(ExteriorGameTest, LeaveReturnsOutsideFacingAway) {
   EXPECT_GT(g->camera().dirY(), 0.99);  // facing south, away from the door
 }
 
-TEST(ExteriorGameTest, ArrowsInsideExplainLeave) {
+TEST(ExteriorGameTest, ArrowsWalkInside) {
   Harness h;
   std::vector<Key> keys = join(rideToSheriff(), typed("dismount"));
   keys = join(keys, typed("enter"));
+  Harness still;
+  ExteriorGame* before = still.play(keys);
+  const double startY = before->camera().y();
   keys.push_back(Key(KeyType::Up));
   ExteriorGame* g = h.play(keys);
   EXPECT_TRUE(g->isInside());
-  EXPECT_EQ("You're indoors. Type leave to go back outside.", g->lastMessage());
+  EXPECT_NEAR(startY - kWalkStep, g->camera().y(), 1e-6);  // walked north
+  EXPECT_NE(std::string::npos, h.screen.all().find("on foot"));
 }
 
 TEST(ExteriorGameTest, InsideLookAndTake) {
@@ -439,4 +444,147 @@ TEST(ExteriorGameTest, LongInputIsCapped) {
   Harness h;
   ExteriorGame* g = h.play(std::vector<Key>(200, Key(KeyType::Char, 'a')));
   EXPECT_LE(g->inputLine().size(), 60u);
+}
+
+namespace {
+
+const char kTwoFloors[] =
+    "floor\n"
+    "#####\n"
+    "#.^.#\n"
+    "#...#\n"
+    "##D##\n"
+    "floor hotel_room\n"
+    "#####\n"
+    "#.v.#\n"
+    "#...#\n"
+    "#####\n";
+
+/** A tiny town with one two-storey hotel whose door is where you start. */
+struct HotelHarness {
+  WorldMap map;
+  std::unique_ptr<World> world;
+  CommandRegistry registry;
+  GameState state;
+  Player player;
+  FakeScreen screen;
+  std::unique_ptr<FakeKeys> keys;
+  std::unique_ptr<ExteriorGame> game;
+
+  HotelHarness() : world(WorldBuilder::build()), player(world->getStartRoom(), 6),
+                   screen(100, 30) {
+    std::ostringstream warn;
+    parseTownMap("......\n.aaa..\n..@...\n", map);
+    parseBuildings("a hotel \"HOTEL\" 2.0 planks 1,1,1 2,2,2 2,2 S hotel_lobby\n",
+                   map, warn);
+    CommandRegistry::registerDefaults(registry);
+  }
+
+  ExteriorGame* play(const std::vector<Key>& more, const char* interior) {
+    keys.reset(new FakeKeys(join(join(typed("dismount"), typed("enter")), more)));
+    game.reset(new ExteriorGame(map, *world, player, state, registry, *keys,
+                                screen, false));
+    if (interior != nullptr) {
+      Interior in;
+      std::ostringstream warn;
+      parseInterior(interior, map.buildings()[0], map, "hotel.txt", in, warn);
+      std::map<std::string, Interior> all;
+      all["hotel"] = in;
+      all["empty"] = Interior();  // ignored: no floors
+      game->setInteriors(all);
+    }
+    game->run();
+    return game.get();
+  }
+};
+
+}  // namespace
+
+TEST(ExteriorGameTest, EnterPlacesYouInsideTheDoorFacingIn) {
+  HotelHarness h;
+  ExteriorGame* g = h.play({}, kTwoFloors);
+  EXPECT_TRUE(g->isInside());
+  EXPECT_EQ(0, g->floor());
+  EXPECT_NEAR(2.5, g->camera().x(), 1e-9);
+  EXPECT_NEAR(2.5, g->camera().y(), 1e-9);
+  EXPECT_LT(g->camera().dirY(), -0.99);  // facing north, into the room
+  EXPECT_NE(std::string::npos, g->lastMessage().find("Exits"));
+  EXPECT_NE(std::string::npos, h.screen.all().find("HOTEL LOBBY   ground floor"));
+}
+
+TEST(ExteriorGameTest, WalkIntoStairsToClimbAndBackDown) {
+  HotelHarness h;
+  ExteriorGame* g = h.play({Key(KeyType::Up)}, kTwoFloors);
+  EXPECT_EQ(1, g->floor());
+  EXPECT_EQ("hotel_room", h.player.getCurrentRoom()->getId());
+  EXPECT_NE(std::string::npos, g->lastMessage().find("You climb the stairs."));
+  EXPECT_GT(g->camera().dirY(), 0.99);  // facing away from the stairs down
+  EXPECT_NE(std::string::npos, h.screen.all().find("HOTEL ROOM   upstairs"));
+
+  HotelHarness back;
+  ExteriorGame* b = back.play({Key(KeyType::Up), Key(KeyType::Down)}, kTwoFloors);
+  EXPECT_EQ(0, b->floor());
+  EXPECT_EQ("hotel_lobby", back.player.getCurrentRoom()->getId());
+  EXPECT_NE(std::string::npos, b->lastMessage().find("You go down the stairs."));
+}
+
+TEST(ExteriorGameTest, WalkIntoTheDoorToLeave) {
+  HotelHarness h;
+  ExteriorGame* g = h.play({Key(KeyType::Down)}, kTwoFloors);
+  EXPECT_FALSE(g->isInside());
+  EXPECT_EQ("You step back outside.", g->lastMessage());
+  EXPECT_NEAR(2.5, g->camera().y(), 1e-9);  // on the door tile outside
+}
+
+TEST(ExteriorGameTest, StairsLeadingNowhereAreBlocked) {
+  HotelHarness h;
+  ExteriorGame* g = h.play({Key(KeyType::Up)},
+                           "#####\n#.^.#\n#...#\n##D##\n");
+  EXPECT_EQ(0, g->floor());
+  EXPECT_EQ("The stairs are blocked.", g->lastMessage());
+
+  HotelHarness noRoom;
+  ExteriorGame* n = noRoom.play(
+      {Key(KeyType::Up)},
+      "floor\n#####\n#.^.#\n#...#\n##D##\nfloor no_such_room\n#####\n#.v.#\n#...#\n");
+  EXPECT_EQ(0, n->floor());
+  EXPECT_EQ("The stairs are blocked.", n->lastMessage());
+
+  HotelHarness noLanding;
+  ExteriorGame* l = noLanding.play(
+      {Key(KeyType::Up)},
+      "floor\n#####\n#.^.#\n#...#\n##D##\nfloor\n#####\n#####\n");
+  EXPECT_EQ("The stairs are blocked.", l->lastMessage());
+
+  HotelHarness below;
+  ExteriorGame* d = below.play({Key(KeyType::Up)},
+                               "#####\n#.v.#\n#...#\n##D##\n");
+  EXPECT_EQ("The stairs are blocked.", d->lastMessage());
+}
+
+TEST(ExteriorGameTest, LockedUpperFloorStaysShut) {
+  HotelHarness h;
+  h.world->addRoom(std::unique_ptr<Room>(new LockedRoom(
+      "vault", "Vault", "Files.", SceneKind::Indoor, "iron_key")));
+  ExteriorGame* v = h.play(
+      {Key(KeyType::Up)},
+      "floor\n#####\n#.^.#\n#...#\n##D##\nfloor vault\n#####\n#.v.#\n#...#\n");
+  EXPECT_EQ(0, v->floor());
+  EXPECT_EQ("The door is locked. You need a key.", v->lastMessage());
+}
+
+TEST(ExteriorGameTest, DefaultInteriorWhenNoneGiven) {
+  HotelHarness h;
+  ExteriorGame* g = h.play({}, nullptr);
+  EXPECT_TRUE(g->isInside());
+  EXPECT_NE(std::string::npos, h.screen.all().find("ground floor"));
+}
+
+TEST(ExteriorGameTest, InsideHelpAndMountRefused) {
+  HotelHarness h;
+  ExteriorGame* g = h.play(typed("help"), kTwoFloors);
+  EXPECT_NE(std::string::npos, g->lastMessage().find("Walk into stairs"));
+  HotelHarness m;
+  ExteriorGame* r = m.play(typed("mount"), kTwoFloors);
+  EXPECT_EQ("Your horse is waiting outside.", r->lastMessage());
 }

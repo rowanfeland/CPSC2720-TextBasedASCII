@@ -19,6 +19,7 @@
 #include "ExteriorGame.hpp"
 #include "Game.hpp"
 #include "GameState.hpp"
+#include "Interior.hpp"
 #include "Player.hpp"
 #include "RawTerminal.hpp"
 #include "SceneLibrary.hpp"
@@ -34,6 +35,7 @@ namespace {
 
 const char kArtFolder[] = "data/art";
 const char kWorldFolder[] = "data/world";
+const char kInteriorFolder[] = "data/world/interiors";
 const int kCarryCapacity = 6;
 
 }  // namespace
@@ -61,7 +63,7 @@ int main(int argc, char** argv) {
     TerminalScreen screen;
     TerminalKeyInput keys;
     ExteriorGame game(map, *world, player, state, registry, keys, screen, plain);
-    game.setScenes(&scenes);
+    game.setInteriors(loadInteriors(map, kInteriorFolder, std::cerr));
     SteadyTimeSource realTime;
     game.setTimeSource(&realTime);
     try {

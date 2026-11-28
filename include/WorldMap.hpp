@@ -15,7 +15,7 @@
 #include "Sprite.hpp"
 
 /** @brief What the ground looks like on a tile. */
-enum class Ground { Sand, Street, Boardwalk, Grass, Salt };
+enum class Ground { Sand, Street, Boardwalk, Grass, Salt, Floor, Stairwell };
 
 /** @brief A position in tile units; (x + 0.5, y + 0.5) is a tile's centre. */
 struct Point2 {
@@ -39,7 +39,15 @@ struct BuildingDef {
   int doorX;           ///< Tile just outside the door.
   int doorY;           ///< Tile just outside the door.
   char facing;         ///< Front wall faces 'N', 'S', 'E' or 'W'.
-  bool balcony = false;  ///< Railed balcony across each upper storey.
+  bool balcony = false;  ///< Railed balcony over the boardwalk, each upper storey.
+  bool porch = false;    ///< Porch roof on posts over the boardwalk.
+};
+
+/** @brief A flat slab hanging over a tile: a porch roof or balcony floor. */
+struct Overhang {
+  double bottom;     ///< Height of its underside, in tiles.
+  double thickness;  ///< How thick the slab is.
+  bool rail;         ///< A railing stands on its outer edges.
 };
 
 /** @brief A named area of the map that counts as one location. */
@@ -159,6 +167,15 @@ class WorldMap {
   /** @brief Sky colours and light through the day. */
   const SkyModel& sky() const;
 
+  /** @brief Smallest box around every tile with this letter (0 x 0 if none). */
+  Rect footprint(char letter) const;
+
+  /** @brief Hangs a slab over tile (x, y). Ignored off the map. */
+  void addOverhang(int x, int y, const Overhang& o);
+
+  /** @brief Slabs over tile (x, y); empty off the map or where there are none. */
+  const std::vector<Overhang>& overhangsAt(int x, int y) const;
+
  private:
   std::vector<std::string> rows_;
   int width_;
@@ -170,6 +187,7 @@ class WorldMap {
   std::map<std::string, Sprite> sprites_;
   SkyModel sky_;
   WorldSettings settings_;
+  std::vector<std::vector<Overhang> > overhangs_;
 };
 
 #endif  // WORLDMAP_HPP_INCLUDED

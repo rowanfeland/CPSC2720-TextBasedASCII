@@ -339,16 +339,56 @@ TEST(WallTexturesTest, WindowsOnEveryStorey) {
   EXPECT_FALSE(wallTexel(two, 2.5, thirdMid, true, false, glows) == kGlassColour);
 }
 
-TEST(WallTexturesTest, BalconyRailingAcrossUpperStorey) {
+TEST(WallTexturesTest, StoreysAndBalconyHeights) {
+  EXPECT_EQ(1, storeyCount(tallShed(1.3, false)));
+  EXPECT_EQ(2, storeyCount(tallShed(2.0, true)));
+  EXPECT_EQ(3, storeyCount(tallShed(2.7, false)));
+  BuildingDef mine = tallShed(2.7, false);
+  mine.style = "mine";
+  EXPECT_EQ(1, storeyCount(mine));
+  EXPECT_NEAR(0.88, balconyFloor(1), 1e-9);
+  EXPECT_NEAR(1.58, balconyFloor(2), 1e-9);
+}
+
+TEST(WallTexturesTest, RailingHasPostsTopRailAndGaps) {
+  Rgb c;
+  EXPECT_TRUE(railTexel(0.01, 0.1, c));   // a post
+  EXPECT_TRUE(c == kRailColour);
+  EXPECT_TRUE(railTexel(0.5, kRailHeight - 0.02, c));  // top rail
+  EXPECT_FALSE(railTexel(0.1, 0.1, c));   // gap between posts
+  EXPECT_FALSE(railTexel(0.05, kRailHeight + 0.1, c));  // above the railing
+  EXPECT_FALSE(railTexel(0.05, -0.1, c));
+}
+
+TEST(WallTexturesTest, InsideStyles) {
+  BuildingDef b = tallShed(kRoomHeight, false);
   bool glows = false;
-  const double rail = 0.38 + 0.42 + 0.08 + 0.28;  // top rail of storey 2
-  EXPECT_TRUE(wallTexel(tallShed(2.0, true), 2.5, rail, true, false, glows) ==
+  b.style = "inside";
+  // Front wall (facade) has windows on even cells: bright by day, dark at night.
+  const Rgb day = wallTexel(b, 2.5, 0.6, true, false, glows);
+  EXPECT_TRUE(glows);
+  const Rgb night = wallTexel(b, 2.5, 0.6, true, true, glows);
+  EXPECT_FALSE(glows);
+  EXPECT_GT(day.r, night.r);
+  EXPECT_FALSE(wallTexel(b, 3.5, 0.6, true, false, glows) == day);  // odd cell
+  EXPECT_FALSE(wallTexel(b, 2.5, 0.6, false, false, glows) == day);  // side wall
+  wallTexel(b, 2.5, 0.2, false, false, glows);   // wainscot
+  wallTexel(b, 2.5, 0.02, false, false, glows);  // skirting
+  b.style = "inside_door";
+  const Rgb door = wallTexel(b, 2.5, 0.4, false, false, glows);
+  EXPECT_FALSE(door == wallTexel(b, 2.05, 0.4, false, false, glows));
+  wallTexel(b, 2.68, 0.42, false, false, glows);  // knob
+  wallTexel(b, 2.5, 0.95, false, false, glows);   // wall above the door
+  b.style = "stairs_up";
+  const Rgb tread = wallTexel(b, 2.5, 0.11, false, false, glows);
+  const Rgb riser = wallTexel(b, 2.5, 0.05, false, false, glows);
+  EXPECT_FALSE(tread == riser);
+  EXPECT_TRUE(wallTexel(b, 2.02, 0.5, false, false, glows) == kRailColour);
+  EXPECT_TRUE(wallTexel(b, 2.98, 0.5, false, false, glows) == kRailColour);
+  b.style = "stairs_down";
+  EXPECT_TRUE(wallTexel(b, 2.5, kBannisterHeight - 0.02, false, false, glows) ==
               kRailColour);
-  EXPECT_FALSE(wallTexel(tallShed(2.0, false), 2.5, rail, true, false, glows) ==
-               kRailColour);
-  // Only on the front wall.
-  EXPECT_FALSE(wallTexel(tallShed(2.0, true), 2.5, rail, false, false, glows) ==
-               kRailColour);
+  EXPECT_FALSE(wallTexel(b, 2.5, 0.1, false, false, glows) == kRailColour);
 }
 
 TEST(WallTexturesTest, EveryStyleProducesColour) {
@@ -371,4 +411,66 @@ TEST(WallTexturesTest, EveryStyleProducesColour) {
     }
   }
   SUCCEED();
+}
+
+TEST(RaycasterTest, IndoorsHasCeilingNotSky) {
+  WorldMap map = mapFrom("######\n#::::#\n#::::#\n######\n");
+  RenderInput in(map, Camera(1.5, 1.5, 0.0));
+  in.sky = daySky();
+  in.indoors = true;
+  FrameBuffer fb(80, 40);
+  std::vector<double> depth;
+  renderView(in, fb, depth);
+  EXPECT_FALSE(fb.get(40, 0) == in.sky.top);
+  EXPECT_LT(depth[40], 1e6);  // the ceiling sets depth
+  // The far wall still shows across the horizon.
+  const int row = static_cast<int>(40 * kHorizonFraction);
+  EXPECT_LT(depth[static_cast<std::size_t>(row) * 80 + 40], 5.0);
+}
+
+TEST(RaycasterTest, PorchRoofOverheadAndRailingAhead) {
+  WorldMap map = mapFrom("..........\n..........\n..........\n");
+  const Overhang roof = {0.88, 0.06, false};
+  const Overhang balcony = {0.88, 0.06, true};
+  map.addOverhang(2, 1, roof);   // over the viewer and on ahead
+  map.addOverhang(3, 1, roof);
+  map.addOverhang(4, 1, roof);
+  map.addOverhang(5, 1, balcony);
+  map.addOverhang(6, 1, balcony);
+  RenderInput in(map, Camera(2.5, 1.5, 0.0));
+  in.sky = daySky();
+  FrameBuffer fb(80, 40);
+  std::vector<double> depth;
+  renderView(in, fb, depth);
+  EXPECT_FALSE(fb.get(40, 0) == in.sky.top);  // under the porch roof
+  EXPECT_LT(depth[40], 1.0);
+
+  // Standing outside, the porch edge and underside ahead hide the sky.
+  RenderInput out(map, Camera(0.5, 1.5, 0.0));
+  out.sky = daySky();
+  renderView(out, fb, depth);
+  bool slabSeen = false;
+  for (int y = 0; y < 17; ++y) {
+    const double d = depth[static_cast<std::size_t>(y) * 80 + 40];
+    slabSeen = slabSeen || (d > 1.4 && d < 3.6);
+  }
+  EXPECT_TRUE(slabSeen);
+  EXPECT_TRUE(fb.get(40, 0) == out.sky.top);  // open sky above
+}
+
+TEST(RaycasterTest, EyeAboveSlabSeesItsTop) {
+  WorldMap map = mapFrom("..........\n..........\n..........\n");
+  const Overhang low = {0.2, 0.06, false};
+  map.addOverhang(4, 1, low);
+  RenderInput in(map, Camera(2.5, 1.5, 0.0));
+  in.sky = daySky();
+  FrameBuffer fb(80, 40);
+  std::vector<double> depth;
+  renderView(in, fb, depth);
+  bool seen = false;
+  for (int y = 20; y < 40; ++y) {
+    const double d = depth[static_cast<std::size_t>(y) * 80 + 40];
+    seen = seen || (d > 1.4 && d < 2.6);
+  }
+  EXPECT_TRUE(seen);
 }
