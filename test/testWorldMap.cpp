@@ -137,11 +137,3 @@ TEST(WorldMapTest, FootprintAndOverhangs) {
   EXPECT_TRUE(map.overhangsAt(0, 99).empty());
 }
 
-TEST(WorldMapTest, FloorAndStairwellGround) {
-  WorldMap map;
-  std::ostringstream warn;
-  parseTownMap("::d\n", map);
-  parseBuildings("d down \"\" 0.35 stairs_down 1,1,1 2,2,2 0,0 S x\n", map, warn);
-  EXPECT_TRUE(map.groundAt(0.5, 0.5) == Ground::Floor);
-  EXPECT_TRUE(map.groundAt(2.5, 0.5) == Ground::Stairwell);
-}

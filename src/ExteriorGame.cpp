@@ -13,6 +13,7 @@
 #include "Horse.hpp"
 #include "CommandParser.hpp"
 #include "Interior.hpp"
+#include "InteriorRenderer.hpp"
 #include "Raycaster.hpp"
 #include "Room.hpp"
 #include "TerminalPainter.hpp"
@@ -24,12 +25,12 @@ const double kPi = 3.14159265358979323846;
 const char kTooSmall[] = "Make the terminal bigger (80 x 24 or more).";
 const char kLate[] = "It's 4 a.m. You should get some sleep.";
 const char kInsideHelp[] =
-    "Arrow keys walk. Walk into stairs to climb them, or the door to leave.\n"
+    "Arrow keys walk, up and down stairs too. Walk into the door to leave.\n"
     "Commands: look, look <thing>, take, drop, inventory, wait, leave, help, "
     "quit";
-const char kBlockedStairs[] = "The stairs are blocked.";
-const double kProbe = 0.45;  // how far ahead walking checks for stairs/doors
+const double kProbe = 0.45;  // how far ahead walking checks for the door
 const Rgb kIndoorGloom(26, 19, 14);
+const double kLampLight = 0.45;  // below this outdoor light it is night
 const int kSmoothing = 2;  // 2 x 2 supersampling: smooth edges
 const char kHelp[] =
     "Arrow keys walk and turn. Type a command, then press Enter.\n"
@@ -78,7 +79,7 @@ bool namesDoor(const BuildingDef& b, const std::string& place) {
          label.find(place) != std::string::npos;
 }
 
-std::string floorName(int floor, std::vector<WorldMap>::size_type floors) {
+std::string floorName(int floor, int floors) {
   if (floors < 2) {
     return "";
   }
@@ -133,7 +134,7 @@ ExteriorGame::ExteriorGame(const WorldMap& map, World& world, Player& player,
       carryMinutes_(0),
       entry_(nullptr),
       interior_(nullptr),
-      floor_(0),
+      z_(0),
       previous_(0, 0) {
   for (std::vector<BuildingDef>::size_type i = 0; i < map.buildings().size(); ++i) {
     const BuildingDef& b = map.buildings()[i];
@@ -145,7 +146,7 @@ ExteriorGame::ExteriorGame(const WorldMap& map, World& world, Player& player,
 void ExteriorGame::setInteriors(const std::map<std::string, Interior>& interiors) {
   for (std::map<std::string, Interior>::const_iterator it = interiors.begin();
        it != interiors.end(); ++it) {
-    if (!it->second.floors.empty()) {
+    if (it->second.levels() > 0) {
       interiors_[it->first] = it->second;
     }
   }
@@ -278,21 +279,27 @@ void ExteriorGame::draw() {
   }
   const int textRows = inside_ ? kInsideTextRows : kTextRows;
   FrameBuffer frame(cols, (rows - textRows) * 2);
-  RenderInput in(here(), camera_);
-  in.sky = map_.sky().sample(clock_.minutes());
-  in.smoothing = kSmoothing;
+  const SkyState sky = map_.sky().sample(clock_.minutes());
   if (inside_) {
-    in.eyeHeight = kWalkingEyeHeight;
-    in.indoors = true;
-    in.sky.light = 0.55 + 0.35 * in.sky.light;  // lamps by night
-    in.sky.horizon = kIndoorGloom;
+    InteriorView view(*interior_, camera_);
+    view.look = &map_;
+    view.eyeZ = z_ + kWalkingEyeHeight;
+    view.sky = sky;
+    view.night = sky.light < kLampLight;
+    view.sky.light = 0.55 + 0.35 * sky.light;  // lamps by night
+    view.sky.horizon = kIndoorGloom;
+    view.smoothing = kSmoothing;
+    renderInterior(view, frame, depth_);
   } else {
+    RenderInput in(map_, camera_);
+    in.sky = sky;
+    in.smoothing = kSmoothing;
     in.eyeHeight = horse_.eyeHeight();
     in.riding = horse_.isMounted();
     in.showHorse = !horse_.isMounted();
     in.horse = horse_.position();
+    renderView(in, frame, depth_);
   }
-  renderView(in, frame, depth_);
   std::string out;
   if (plain_) {
     out = "\033[H" + TerminalPainter::paintPlain(frame);
@@ -312,13 +319,16 @@ const GameClock& ExteriorGame::clock() const { return clock_; }
 
 bool ExteriorGame::isInside() const { return inside_; }
 
-int ExteriorGame::floor() const { return floor_; }
+int ExteriorGame::floor() const {
+  return inside_ ? interior_->levelAt(z_) : 0;
+}
 
-const WorldMap& ExteriorGame::here() const {
-  if (inside_ && interior_ != nullptr) {
-    return interior_->floors[static_cast<std::vector<WorldMap>::size_type>(floor_)];
-  }
-  return map_;
+double ExteriorGame::standingHeight() const { return z_; }
+
+Room* ExteriorGame::roomOnFloor(int level) const {
+  const std::string& id = interior_->room(level);
+  Room* room = world_.getRoom(id.empty() ? entry_->roomId : id);
+  return room != nullptr ? room : world_.getRoom(entry_->roomId);
 }
 
 std::string ExteriorGame::enterDoor(const std::string& place) {
@@ -343,19 +353,16 @@ std::string ExteriorGame::enterDoor(const std::string& place) {
   }
   const std::map<std::string, Interior>::const_iterator inside =
       interiors_.find(door->id);
-  Point2 at;
-  double angle = 0;
-  if (inside == interiors_.end() ||
-      !arrivalBeside(inside->second.floors[0], kInsideDoor, Point2(), at, angle)) {
+  if (inside == interiors_.end() || inside->second.levels() == 0) {
     return "That door won't open.";
   }
   player_.moveTo(room);
   inside_ = true;
   entry_ = door;
   interior_ = &inside->second;
-  floor_ = 0;
-  camera_.setPosition(at.x, at.y);
-  camera_.setAngle(angle);
+  z_ = 0;
+  camera_.setPosition(interior_->entry().x, interior_->entry().y);
+  camera_.setAngle(interior_->entryAngle());
   previous_ = FrameBuffer(0, 0);
   return room->describe();
 }
@@ -363,7 +370,7 @@ std::string ExteriorGame::enterDoor(const std::string& place) {
 std::string ExteriorGame::leaveBuilding() {
   inside_ = false;
   interior_ = nullptr;
-  floor_ = 0;
+  z_ = 0;
   if (entry_ != nullptr) {
     camera_.setPosition(entry_->doorX + 0.5, entry_->doorY + 0.5);
     camera_.setAngle(facingAway(entry_->facing));
@@ -422,53 +429,42 @@ void ExteriorGame::walk(double direction) {
 }
 
 void ExteriorGame::walkInside(double direction) {
-  const WorldMap& level = here();
-  camera_.step(level, direction * kWalkStep);
+  const Interior& in = *interior_;
+  const double oldX = camera_.x();
+  const double oldY = camera_.y();
+  const double oldZ = z_;
+  const int before = in.levelAt(z_);
+  in.walk(camera_, z_, direction * kWalkStep);
+  const int after = in.levelAt(z_);
+  if (after != before) {
+    changedFloor(before, after, oldX, oldY, oldZ);
+    return;
+  }
   const double ahead = direction > 0 ? kProbe : -kProbe;
-  const char front = level.tile(
-      static_cast<int>(std::floor(camera_.x() + camera_.dirX() * ahead)),
-      static_cast<int>(std::floor(camera_.y() + camera_.dirY() * ahead)));
-  if (front == kInsideDoor) {
+  const int fx = static_cast<int>(std::floor(camera_.x() + camera_.dirX() * ahead));
+  const int fy = static_cast<int>(std::floor(camera_.y() + camera_.dirY() * ahead));
+  if (after == 0 && in.cell(fx, fy, 0) == Cell::Door) {
     message_ = leaveBuilding();
-  } else if (front == kStairsUp) {
-    message_ = climb(1);
-  } else if (front == kStairsDown) {
-    message_ = climb(-1);
   }
 }
 
-std::string ExteriorGame::climb(int delta) {
-  const int target = floor_ + delta;
-  if (target < 0 || target >= static_cast<int>(interior_->floors.size())) {
-    return kBlockedStairs;
+void ExteriorGame::changedFloor(int from, int to, double oldX, double oldY,
+                                double oldZ) {
+  Room* room = roomOnFloor(to);
+  if (room != player_.getCurrentRoom()) {
+    std::string why;
+    if (!room->canEnter(why)) {
+      camera_.setPosition(oldX, oldY);  // step back down off the landing
+      z_ = oldZ;
+      message_ = why;
+      return;
+    }
+    player_.moveTo(room);
+    message_ = room->describe();
+    return;
   }
-  const std::vector<WorldMap>::size_type t =
-      static_cast<std::vector<WorldMap>::size_type>(target);
-  Point2 at;
-  double angle = 0;
-  if (!arrivalBeside(interior_->floors[t], delta > 0 ? kStairsDown : kStairsUp,
-                     Point2(camera_.x(), camera_.y()), at, angle)) {
-    return kBlockedStairs;
-  }
-  const std::string id =
-      t < interior_->rooms.size() && !interior_->rooms[t].empty()
-          ? interior_->rooms[t]
-          : entry_->roomId;
-  Room* room = world_.getRoom(id);
-  if (room == nullptr) {
-    return kBlockedStairs;
-  }
-  std::string why;
-  if (!room->canEnter(why)) {
-    return why;
-  }
-  player_.moveTo(room);
-  floor_ = target;
-  camera_.setPosition(at.x, at.y);
-  camera_.setAngle(angle);
-  return std::string(delta > 0 ? "You climb the stairs.\n"
-                               : "You go down the stairs.\n") +
-         room->describe();
+  message_ = to > from ? "You climb to the floor above."
+                       : "You go down to the floor below.";
 }
 
 void ExteriorGame::passTime(int minutes) {
@@ -511,7 +507,7 @@ std::string ExteriorGame::describeHere() const {
 std::string ExteriorGame::statusLine() const {
   if (inside_) {
     return upper(player_.getCurrentRoom()->getName()) +
-           floorName(floor_, interior_->floors.size()) + "   " +
+           floorName(floor(), interior_->levels()) + "   " +
            clock_.format() + "   on foot";
   }
   const Zone* zone = map_.zoneAt(camera_.x(), camera_.y());

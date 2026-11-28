@@ -13,10 +13,8 @@
 const double kStoreyHeight = 0.7;
 /** @brief Colour of balcony posts and rails. */
 const Rgb kRailColour(92, 62, 38);
-/** @brief Height of the ceiling (and every wall) inside a building. */
+/** @brief Height of each floor inside a building (floor to ceiling). */
 const double kRoomHeight = 1.0;
-/** @brief Height of the low railing around stairs going down. */
-const double kBannisterHeight = 0.35;
 /** @brief Height of a porch roof's underside. */
 const double kPorchHeight = 0.88;
 /** @brief How tall a balcony railing stands above its floor. */

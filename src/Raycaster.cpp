@@ -6,6 +6,7 @@
 
 #include "Camera.hpp"
 #include "FrameBuffer.hpp"
+#include "RenderUtil.hpp"
 #include "Rgb.hpp"
 #include "Sprite.hpp"
 #include "WallTextures.hpp"
@@ -14,9 +15,6 @@
 namespace {
 
 const double kPi = 3.14159265358979323846;
-const double kNoWall = 1e9;
-const double kFogDistance = 34.0;
-const double kFogMax = 0.75;
 const double kSideShade = 0.72;
 const double kFov = 0.66;
 const int kMaxRaySteps = 160;
@@ -29,10 +27,6 @@ unsigned hash2(int a, int b) {
                static_cast<unsigned>(b) * 668265263u;
   n = (n ^ (n >> 13)) * 1274126177u;
   return n ^ (n >> 16);
-}
-
-double fogAmount(double dist) {
-  return std::pow(std::min(1.0, dist / kFogDistance), 1.1) * kFogMax;
 }
 
 double wrapAngle(double a) {
@@ -65,14 +59,6 @@ Rgb groundColour(Ground g, double wx, double wy) {
       return scale(Rgb(150, 138, 78), 0.85 + 0.25 * n);
     case Ground::Salt:
       return scale(Rgb(236, 232, 220), 0.96 + 0.04 * n);
-    case Ground::Floor: {
-      const Rgb c = scale(Rgb(118, 82, 52), 0.92 + 0.08 * n);
-      return (wy * 4 - std::floor(wy * 4)) < 0.1 ? scale(c, 0.68) : c;
-    }
-    case Ground::Stairwell: {
-      const double t = wy * 6 - std::floor(wy * 6);
-      return t < 0.2 ? Rgb(70, 50, 34) : Rgb(26, 18, 12);  // steps going down
-    }
     default:
       return scale(Rgb(214, 178, 126), 0.95 + 0.05 * n);
   }
@@ -143,12 +129,11 @@ void drawMountains(const RenderInput& in, FrameBuffer& f, double horizon) {
 
 /** Ground textures by Ground value (nullptr = the built-in look). */
 struct GroundTextures {
-  const Sprite* byKind[7];
+  const Sprite* byKind[5];
 
   explicit GroundTextures(const WorldMap& map) {
-    static const char* names[] = {"sand",  "street", "boardwalk", "grass",
-                                  "salt",  "floor",  "stairwell"};
-    for (int i = 0; i < 7; ++i) {
+    static const char* names[] = {"sand", "street", "boardwalk", "grass", "salt"};
+    for (int i = 0; i < 5; ++i) {
       byKind[i] = map.texture(names[i]);
     }
   }
@@ -180,24 +165,6 @@ void drawGround(const RenderInput& in, FrameBuffer& f, double horizon,
   }
 }
 
-/** Beamed ceiling over an interior. Sets depth so far walls stay behind it. */
-void drawCeiling(const RenderInput& in, FrameBuffer& f,
-                 std::vector<double>& depth, double horizon, double focal) {
-  const int w = f.width();
-  const double above = kRoomHeight - in.eyeHeight;
-  for (int y = 0; y + 0.5 < horizon && y < f.height(); ++y) {
-    const double dist = above * focal / (horizon - y - 0.5);
-    for (int x = 0; x < w; ++x) {
-      const double cx = 2.0 * x / w - 1.0;
-      const double wx = in.cam.x() + dist * (in.cam.dirX() + in.cam.planeX() * cx);
-      const double beam = wx * 2 - std::floor(wx * 2);
-      const Rgb c = beam < 0.16 ? scale(in.ceiling, 0.6) : in.ceiling;
-      f.set(x, y, mix(scale(c, in.sky.light), in.sky.horizon, fogAmount(dist)));
-      depth[static_cast<std::vector<double>::size_type>(y) * w + x] = dist;
-    }
-  }
-}
-
 /** Shared per-column ray facts used by the slab drawing. */
 struct Ray {
   int x;          // screen column
@@ -206,17 +173,6 @@ struct Ray {
   double horizon;
   double focal;
 };
-
-/** Sets pixel (x, y) if nothing nearer is there yet. */
-void plot(FrameBuffer& f, std::vector<double>& depth, int x, int y,
-          double dist, const Rgb& c) {
-  const std::vector<double>::size_type at =
-      static_cast<std::vector<double>::size_type>(y) * f.width() + x;
-  if (depth[at] > dist) {
-    f.set(x, y, c);
-    depth[at] = dist;
-  }
-}
 
 /** True if list holds a slab at the same height as o. */
 bool hasSlab(const std::vector<Overhang>& list, const Overhang& o) {
@@ -306,19 +262,7 @@ const BuildingDef* wallAt(const WorldMap& map, int x, int y) {
 }
 
 bool isFacade(const BuildingDef& b, int side, double rdx, double rdy) {
-  if (b.style == "fence") {
-    return true;
-  }
-  switch (b.facing) {
-    case 'S':
-      return side == 1 && rdy < 0;
-    case 'N':
-      return side == 1 && rdy > 0;
-    case 'E':
-      return side == 0 && rdx < 0;
-    default:
-      return side == 0 && rdx > 0;
-  }
+  return b.style == "fence" || facesToward(b.facing, side, rdx, rdy);
 }
 
 void drawWallColumn(const RenderInput& in, FrameBuffer& f,
@@ -410,61 +354,20 @@ void drawWallColumn(const RenderInput& in, FrameBuffer& f,
   }
 }
 
-void drawBillboard(const RenderInput& in, FrameBuffer& f,
-                   std::vector<double>& depth, const Sprite& sprite,
-                   const Point2& at, double horizon, double focal) {
-  const Camera& cam = in.cam;
-  const double sx = at.x - cam.x();
-  const double sy = at.y - cam.y();
-  const double inv =
-      1.0 / (cam.planeX() * cam.dirY() - cam.dirX() * cam.planeY());
-  const double tx = inv * (cam.dirY() * sx - cam.dirX() * sy);
-  const double ty = inv * (-cam.planeY() * sx + cam.planeX() * sy);
-  if (ty <= 0.1 || sprite.columns() == 0) {
-    return;
-  }
-  const int w = f.width();
-  const double scaleBy = focal / ty;
-  const double sw = sprite.width * scaleBy;
-  const double sh = sprite.height * scaleBy;
-  const double bottom = horizon + in.eyeHeight * scaleBy;
-  const double top = bottom - sh;
-  const double left = w / 2.0 * (1 + tx / ty) - sw / 2;
-  const double fog = fogAmount(ty);
-  const int x0 = std::max(0, static_cast<int>(std::floor(left)));
-  const int x1 = std::min(w, static_cast<int>(std::ceil(left + sw)));
-  const int y0 = std::max(0, static_cast<int>(std::floor(top)));
-  const int y1 = std::min(f.height(), static_cast<int>(std::ceil(bottom)));
-  for (int x = x0; x < x1; ++x) {
-    const int col = static_cast<int>((x + 0.5 - left) / sw * sprite.columns());
-    for (int y = y0; y < y1; ++y) {
-      const std::vector<double>::size_type at2 =
-          static_cast<std::vector<double>::size_type>(y) * w + x;
-      if (depth[at2] <= ty) {
-        continue;
-      }
-      const int row = static_cast<int>((y + 0.5 - top) / sh * sprite.rowCount());
-      Rgb c;
-      if (sprite.pixel(col, row, c)) {
-        f.set(x, y, mix(scale(c, in.sky.light), in.sky.horizon, fog));
-        depth[at2] = ty;
-      }
-    }
-  }
-}
-
 void drawSprites(const RenderInput& in, FrameBuffer& f,
                  std::vector<double>& depth, double horizon, double focal) {
+  const BillboardView view = {&in.cam, in.eyeHeight, in.sky.light,
+                              in.sky.horizon, horizon, focal};
   const std::vector<Prop>& props = in.map->props();
   for (std::vector<Prop>::size_type i = 0; i < props.size(); ++i) {
     const Sprite* s = in.map->sprite(props[i].sprite);
     if (s != nullptr) {
-      drawBillboard(in, f, depth, *s, props[i].pos, horizon, focal);
+      drawBillboard(view, f, depth, *s, props[i].pos, 0);
     }
   }
   const Sprite* horse = in.map->sprite("horse");
   if (in.showHorse && horse != nullptr) {
-    drawBillboard(in, f, depth, *horse, in.horse, horizon, focal);
+    drawBillboard(view, f, depth, *horse, in.horse, 0);
   }
 }
 
@@ -524,24 +427,9 @@ RenderInput::RenderInput(const WorldMap& world, const Camera& camera)
       riding(false),
       showHorse(false),
       horse(0, 0),
-      indoors(false),
-      ceiling(78, 56, 38),
       smoothing(1) {}
 
 namespace {
-
-/**
- * True when samples nearest..farthest away belong to different surfaces:
- * something solid against open sky or ground, or one surface in front of
- * another (more than about 8% apart).
- */
-bool isEdge(double nearest, double farthest) {
-  const bool open = farthest >= kNoWall;
-  if (open) {
-    return nearest < kNoWall;
-  }
-  return farthest - nearest > 0.08 * nearest + 0.02;
-}
 
 /** Draws the whole view at the frame's own size, one sample per pixel. */
 void renderOnce(const RenderInput& in, FrameBuffer& frame,
@@ -551,13 +439,9 @@ void renderOnce(const RenderInput& in, FrameBuffer& frame,
   depth.assign(static_cast<std::vector<double>::size_type>(w) * h, kNoWall);
   const double horizon = h * kHorizonFraction;
   const double focal = w * 0.5;
-  if (in.indoors) {
-    drawCeiling(in, frame, depth, horizon, focal);
-  } else {
-    drawSky(in, frame, horizon, samples);
-    drawSunOrMoon(in, frame, horizon);
-    drawMountains(in, frame, horizon);
-  }
+  drawSky(in, frame, horizon, samples);
+  drawSunOrMoon(in, frame, horizon);
+  drawMountains(in, frame, horizon);
   drawGround(in, frame, horizon, focal);
   for (int x = 0; x < w; ++x) {
     drawWallColumn(in, frame, depth, x, horizon, focal);
@@ -579,42 +463,8 @@ void renderView(const RenderInput& in, FrameBuffer& frame,
     return;
   }
   const int s = std::max(1, std::min(in.smoothing, kMaxSmoothing));
-  if (s == 1) {
-    renderOnce(in, frame, depth, 1);
-    return;
-  }
-  // Draw s times bigger. Blocks that straddle an edge (samples at clearly
-  // different depths) are averaged; all others keep one sharp sample, so
-  // silhouettes come out smooth while textures stay crisp.
-  FrameBuffer big(w * s, h * s);
-  std::vector<double> bigDepth;
-  renderOnce(in, big, bigDepth, s);
-  const int n = s * s;
-  for (int y = 0; y < h; ++y) {
-    for (int x = 0; x < w; ++x) {
-      int r = 0;
-      int g = 0;
-      int b = 0;
-      double nearest = kNoWall;
-      double farthest = 0;
-      for (int dy = 0; dy < s; ++dy) {
-        for (int dx = 0; dx < s; ++dx) {
-          const Rgb c = big.get(x * s + dx, y * s + dy);
-          r += c.r;
-          g += c.g;
-          b += c.b;
-          const double d = bigDepth[static_cast<std::vector<double>::size_type>(
-                                        y * s + dy) * (w * s) + (x * s + dx)];
-          nearest = std::min(nearest, d);
-          farthest = std::max(farthest, d);
-        }
-      }
-      if (isEdge(nearest, farthest)) {
-        frame.set(x, y, Rgb((r + n / 2) / n, (g + n / 2) / n, (b + n / 2) / n));
-      } else {
-        frame.set(x, y, big.get(x * s + s / 2, y * s + s / 2));
-      }
-      depth[static_cast<std::vector<double>::size_type>(y) * w + x] = nearest;
-    }
-  }
+  supersample(s, frame, depth,
+              [&in](FrameBuffer& f, std::vector<double>& d, int samples) {
+                renderOnce(in, f, d, samples);
+              });
 }

@@ -84,14 +84,7 @@ void WorldMap::disableDoor(std::size_t index) {
 }
 
 Ground WorldMap::groundAt(double x, double y) const {
-  const char c = tile(cellOf(x), cellOf(y));
-  if (c >= 'a' && c <= 'z') {
-    const BuildingDef* b = buildingAt(cellOf(x), cellOf(y));
-    if (b != nullptr && b->style == "stairs_down") {
-      return Ground::Stairwell;
-    }
-  }
-  switch (c) {
+  switch (tile(cellOf(x), cellOf(y))) {
     case '=':
       return Ground::Street;
     case '_':
@@ -100,8 +93,6 @@ Ground WorldMap::groundAt(double x, double y) const {
       return Ground::Grass;
     case '~':
       return Ground::Salt;
-    case ':':
-      return Ground::Floor;
     default:
       return Ground::Sand;
   }

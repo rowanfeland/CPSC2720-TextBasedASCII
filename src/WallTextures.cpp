@@ -255,7 +255,7 @@ bool windowTexel(const BuildingDef& b, double u, double v, bool night,
 
 /** Inside walls: upright boards over a dark wainscot, windows on the front. */
 Rgb insideTexel(const BuildingDef& b, double u, double v, bool facade,
-                bool night, bool& glows) {
+                bool night, bool& glows, const Sprite* texture) {
   const double fu = frac(u);
   if (facade && static_cast<int>(std::floor(u)) % 2 == 0 && fu > 0.25 &&
       fu < 0.75 && v > 0.4 && v < 0.78) {
@@ -264,6 +264,11 @@ Rgb insideTexel(const BuildingDef& b, double u, double v, bool facade,
     }
     glows = !night;  // daylight through the glass
     return night ? Rgb(22, 28, 48) : Rgb(214, 222, 228);
+  }
+  Rgb textured;
+  if (texture != nullptr &&
+      textureTexel(*texture, u, v, b.base, b.trim, textured)) {
+    return textured;
   }
   if (v < 0.05 || v > kRoomHeight - 0.05) {
     return kBeam;  // skirting board and cornice
@@ -281,7 +286,7 @@ Rgb insideTexel(const BuildingDef& b, double u, double v, bool facade,
 }
 
 /** The way out, seen from inside: a framed door. */
-Rgb exitTexel(const BuildingDef& b, double u, double v) {
+Rgb exitTexel(const BuildingDef& b, double u, double v, const Sprite* texture) {
   const double fu = frac(u);
   if (v < 0.86 && fu > 0.2 && fu < 0.8) {
     if (fu < 0.25 || fu > 0.75 || v > 0.81) {
@@ -292,29 +297,7 @@ Rgb exitTexel(const BuildingDef& b, double u, double v) {
                : kDoor;
   }
   bool unused = false;
-  return insideTexel(b, u, v, false, false, unused);
-}
-
-/** Stairs going up: eight treads climbing to the ceiling between two posts. */
-Rgb stairsUpTexel(const BuildingDef& b, double u, double v) {
-  const double fu = frac(u);
-  if (fu < 0.06 || fu > 0.94) {
-    return kRailColour;  // newel posts at the sides
-  }
-  const Rgb wood = mix(b.base, Rgb(132, 92, 58), 0.5);
-  const double t = frac(v * 8);
-  if (t > 0.82) {
-    return scale(wood, 1.2);  // the lit edge of a tread
-  }
-  return scale(wood, 0.55 + 0.25 * t);  // riser, shading up to the tread
-}
-
-/** The low railing around stairs going down. */
-Rgb bannisterTexel(double u, double v) {
-  if (v > kBannisterHeight - 0.06 || frac(u * 5) < 0.16) {
-    return kRailColour;
-  }
-  return scale(kRailColour, 0.55);
+  return insideTexel(b, u, v, false, false, unused, texture);
 }
 
 }  // namespace
@@ -384,16 +367,10 @@ Rgb wallTexel(const BuildingDef& b, double u, double v, bool facade, bool night,
     return surface(b, texture, u, v, fenceTexel(b, u, v));
   }
   if (b.style == "inside") {
-    return insideTexel(b, u, v, facade, night, glows);
+    return insideTexel(b, u, v, facade, night, glows, texture);
   }
   if (b.style == "inside_door") {
-    return exitTexel(b, u, v);
-  }
-  if (b.style == "stairs_up") {
-    return stairsUpTexel(b, u, v);
-  }
-  if (b.style == "stairs_down") {
-    return bannisterTexel(u, v);
+    return exitTexel(b, u, v, texture);
   }
   if (v > b.height - 0.07) {
     return scale(b.trim, 0.55);  // roofline cap

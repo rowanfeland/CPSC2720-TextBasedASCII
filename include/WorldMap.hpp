@@ -15,7 +15,7 @@
 #include "Sprite.hpp"
 
 /** @brief What the ground looks like on a tile. */
-enum class Ground { Sand, Street, Boardwalk, Grass, Salt, Floor, Stairwell };
+enum class Ground { Sand, Street, Boardwalk, Grass, Salt };
 
 /** @brief A position in tile units; (x + 0.5, y + 0.5) is a tile's centre. */
 struct Point2 {
@@ -28,17 +28,17 @@ struct Point2 {
 
 /** @brief One building (or other enterable structure) from buildings.txt. */
 struct BuildingDef {
-  char letter;         ///< Map letter marking its footprint.
+  char letter = 0;     ///< Map letter marking its footprint.
   std::string id;      ///< Stable id, e.g. "saloon".
   std::string label;   ///< Sign text.
   std::string style;   ///< Wall look: planks, adobe, barn, church, ...
   std::string roomId;  ///< Location opened by "enter".
-  double height;       ///< Wall height in tiles.
+  double height = 0;   ///< Wall height in tiles.
   Rgb base;            ///< Main wall colour.
   Rgb trim;            ///< Frames, sign edges, roofline.
-  int doorX;           ///< Tile just outside the door.
-  int doorY;           ///< Tile just outside the door.
-  char facing;         ///< Front wall faces 'N', 'S', 'E' or 'W'.
+  int doorX = 0;       ///< Tile just outside the door.
+  int doorY = 0;       ///< Tile just outside the door.
+  char facing = 'S';   ///< Front wall faces 'N', 'S', 'E' or 'W'.
   bool balcony = false;  ///< Railed balcony over the boardwalk, each upper storey.
   bool porch = false;    ///< Porch roof on posts over the boardwalk.
   double signStart = 0;   ///< Where the front wall starts (u, in tiles).

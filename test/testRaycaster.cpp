@@ -380,16 +380,13 @@ TEST(WallTexturesTest, InsideStyles) {
   EXPECT_FALSE(door == wallTexel(b, 2.05, 0.4, false, false, glows));
   wallTexel(b, 2.68, 0.42, false, false, glows);  // knob
   wallTexel(b, 2.5, 0.95, false, false, glows);   // wall above the door
-  b.style = "stairs_up";
-  const Rgb tread = wallTexel(b, 2.5, 0.11, false, false, glows);
-  const Rgb riser = wallTexel(b, 2.5, 0.05, false, false, glows);
-  EXPECT_FALSE(tread == riser);
-  EXPECT_TRUE(wallTexel(b, 2.02, 0.5, false, false, glows) == kRailColour);
-  EXPECT_TRUE(wallTexel(b, 2.98, 0.5, false, false, glows) == kRailColour);
-  b.style = "stairs_down";
-  EXPECT_TRUE(wallTexel(b, 2.5, kBannisterHeight - 0.02, false, false, glows) ==
-              kRailColour);
-  EXPECT_FALSE(wallTexel(b, 2.5, 0.1, false, false, glows) == kRailColour);
+  // With a texture, inside walls and the wall around the door use it.
+  Sprite plain;
+  std::string why;
+  ASSERT_TRUE(parseSprite("size 1 1\nA = 9 9 9\nA\n", plain, why));
+  EXPECT_TRUE(wallTexel(b, 2.5, 0.95, false, false, glows, &plain) == Rgb(9, 9, 9));
+  b.style = "inside";
+  EXPECT_TRUE(wallTexel(b, 3.5, 0.2, false, false, glows, &plain) == Rgb(9, 9, 9));
 }
 
 TEST(WallTexturesTest, EveryStyleProducesColour) {
@@ -412,21 +409,6 @@ TEST(WallTexturesTest, EveryStyleProducesColour) {
     }
   }
   SUCCEED();
-}
-
-TEST(RaycasterTest, IndoorsHasCeilingNotSky) {
-  WorldMap map = mapFrom("######\n#::::#\n#::::#\n######\n");
-  RenderInput in(map, Camera(1.5, 1.5, 0.0));
-  in.sky = daySky();
-  in.indoors = true;
-  FrameBuffer fb(80, 40);
-  std::vector<double> depth;
-  renderView(in, fb, depth);
-  EXPECT_FALSE(fb.get(40, 0) == in.sky.top);
-  EXPECT_LT(depth[40], 1e6);  // the ceiling sets depth
-  // The far wall still shows across the horizon.
-  const int row = static_cast<int>(40 * kHorizonFraction);
-  EXPECT_LT(depth[static_cast<std::size_t>(row) * 80 + 40], 5.0);
 }
 
 TEST(RaycasterTest, PorchRoofOverheadAndRailingAhead) {

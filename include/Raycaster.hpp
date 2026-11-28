@@ -31,12 +31,11 @@ struct RenderInput {
   bool riding;          ///< Draw the horse's ears, mane and reins at the bottom.
   bool showHorse;       ///< Draw the horse standing in the world.
   Point2 horse;         ///< Where the horse stands (when shown).
-  bool indoors;         ///< Draw a ceiling instead of sky, sun and mountains.
-  Rgb ceiling;          ///< Ceiling colour when indoors.
   /**
    * Smoothing: 1 draws one sample per pixel (sharp, jagged edges). 2 draws
-   * the view at twice the size and averages each 2 x 2 block, which smooths
-   * every edge and thin detail. Values above kMaxSmoothing are clamped.
+   * the view at twice the size and blends the 2 x 2 blocks that sit on an
+   * edge, so silhouettes are smooth while textures stay sharp. Values above
+   * kMaxSmoothing are clamped.
    */
   int smoothing;
 

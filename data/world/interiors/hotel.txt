@@ -1,16 +1,23 @@
-# The hotel: lobby downstairs, guest rooms upstairs.
+# The hotel: a lobby with a counter, stairs up the back wall, and guest
+# rooms upstairs around a gallery that looks down into the lobby.
 # Copy this file as a starting point for another building: save it as
 # <building id>.txt (the id from buildings.txt), e.g. saloon.txt.
 #
-#   #  wall          .  floor        D  door out (ground floor only)
-#   ^  stairs up     v  stairs down
+#   #  wall               .  floor
+#   D  door out (ground floor only)
+#   ^ v > <  stairs climbing north / south / east / west
+#   o  a hole in this floor, looking down to the floor below
 #   prop <sprite> x y yes|no   puts a sprite from ../sprites on this floor
+#
+# The stairs below climb east over three tiles (>>>), so you walk onto them
+# from the west end and step off at the east end onto the floor above.
+# The floor above the stairs is cut away for you.
 #
 # Comment lines start with "# " (a hash, then a space).
 
 floor hotel_lobby
 ############
-#^.........#
+#.>>>......#
 #..........#
 #...####...#
 #..........#
@@ -22,10 +29,10 @@ prop barrel 10.5 1.5 yes
 
 floor hotel_room
 ############
-#v...#.....#
-#....#.....#
+#.ooo......#
+#.......#..#
+#.......#..#
+#.ooooo.#..#
+#.ooooo.##.#
 #..........#
-#....#.....#
-#....#.....#
-#....#.....#
 ############
