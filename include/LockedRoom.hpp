@@ -28,7 +28,7 @@ class LockedRoom : public Room {
   bool isLocked() const;
 
   /** @brief Refuses entry while locked, with the reason. */
-  bool canEnter(std::string& why) const override;
+  bool canEnter(std::string* why) const override;
 
   /** @brief Standard text. */
   std::string describe() const override;

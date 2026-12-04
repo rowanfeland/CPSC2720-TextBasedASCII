@@ -13,8 +13,8 @@
 /** @brief "go <exit>": moves through a named exit if the room allows it. */
 class GoCommand : public Command {
  public:
-  std::string execute(const ParsedCommand& cmd, Player& player,
-                      GameState& state) override;
+  std::string execute(const ParsedCommand& cmd, Player* player,
+                      GameState* state) override;
   std::string getHelp() const override;
 };
 
@@ -24,8 +24,8 @@ class HelpCommand : public Command {
   /** @param registry Registry whose commands are listed; must outlive this
    * command. */
   explicit HelpCommand(const CommandRegistry& registry);
-  std::string execute(const ParsedCommand& cmd, Player& player,
-                      GameState& state) override;
+  std::string execute(const ParsedCommand& cmd, Player* player,
+                      GameState* state) override;
   std::string getHelp() const override;
 
  private:
@@ -35,8 +35,8 @@ class HelpCommand : public Command {
 /** @brief "quit": asks the game to end. */
 class QuitCommand : public Command {
  public:
-  std::string execute(const ParsedCommand& cmd, Player& player,
-                      GameState& state) override;
+  std::string execute(const ParsedCommand& cmd, Player* player,
+                      GameState* state) override;
   std::string getHelp() const override;
 };
 

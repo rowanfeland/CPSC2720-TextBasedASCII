@@ -56,7 +56,7 @@ struct RenderInput {
  * @param depth Resized to width x height; holds wall distance per pixel
  *              (very large where no wall was drawn), for sprites.
  */
-void renderView(const RenderInput& in, FrameBuffer& frame,
-                std::vector<double>& depth);
+void renderView(const RenderInput& in, FrameBuffer* frame,
+                std::vector<double>* depth);
 
 #endif  // RAYCASTER_HPP_INCLUDED

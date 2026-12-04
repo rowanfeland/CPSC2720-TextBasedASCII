@@ -25,7 +25,7 @@ class RawTerminal {
   RawTerminal& operator=(const RawTerminal&) = delete;
 
   /** @brief Current terminal size in character cells. false if unknown. */
-  static bool size(int& cols, int& rows);
+  static bool size(int* cols, int* rows);
 
   /** @brief True when both stdin and stdout are a live terminal. */
   static bool isInteractive();

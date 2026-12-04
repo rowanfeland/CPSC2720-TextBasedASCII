@@ -7,21 +7,21 @@
 #include "Rgb.hpp"
 
 static const char* const kQuadrants[16] = {" ",
-                                    "\xE2\x96\x98",
-                                    "\xE2\x96\x9D",
-                                    "\xE2\x96\x80",
-                                    "\xE2\x96\x96",
-                                    "\xE2\x96\x8C",
-                                    "\xE2\x96\x9E",
-                                    "\xE2\x96\x9B",
-                                    "\xE2\x96\x97",
-                                    "\xE2\x96\x9A",
-                                    "\xE2\x96\x90",
-                                    "\xE2\x96\x9C",
-                                    "\xE2\x96\x84",
-                                    "\xE2\x96\x99",
-                                    "\xE2\x96\x9F",
-                                    "\xE2\x96\x88"};
+                                           "\xE2\x96\x98",
+                                           "\xE2\x96\x9D",
+                                           "\xE2\x96\x80",
+                                           "\xE2\x96\x96",
+                                           "\xE2\x96\x8C",
+                                           "\xE2\x96\x9E",
+                                           "\xE2\x96\x9B",
+                                           "\xE2\x96\x97",
+                                           "\xE2\x96\x9A",
+                                           "\xE2\x96\x90",
+                                           "\xE2\x96\x9C",
+                                           "\xE2\x96\x84",
+                                           "\xE2\x96\x99",
+                                           "\xE2\x96\x9F",
+                                           "\xE2\x96\x88"};
 
 namespace {
 
@@ -53,7 +53,7 @@ bool cellDiffers(const FrameBuffer& a, const FrameBuffer& b, int x, int row) {
  * Appends cells [from, to) of one cell row. Colour codes are sent only when
  * they change, since the terminal keeps the last colour set.
  */
-void appendCells(std::string& out, const FrameBuffer& f, int row, int from,
+void appendCells(std::string* out, const FrameBuffer& f, int row, int from,
                  int to) {
   const int kForeground = 38;
   const int kBackground = 48;
@@ -61,12 +61,12 @@ void appendCells(std::string& out, const FrameBuffer& f, int row, int from,
     const Rgb top = f.get(x, 2 * row);
     const Rgb bottom = f.get(x, 2 * row + 1);
     if (x == from || top != f.get(x - 1, 2 * row)) {
-      out += colourCode(kForeground, top);
+      *out += colourCode(kForeground, top);
     }
     if (x == from || bottom != f.get(x - 1, 2 * row + 1)) {
-      out += colourCode(kBackground, bottom);
+      *out += colourCode(kBackground, bottom);
     }
-    out += kHalfBlock;
+    *out += kHalfBlock;
   }
 }
 
@@ -104,7 +104,7 @@ bool quadDiffers(const FrameBuffer& a, const FrameBuffer& b, int x, int row) {
 int quadColumns(const FrameBuffer& f) { return (f.width() + 1) / 2; }
 
 /** Cells [from, to) of one row, sending colour codes only when they change. */
-void appendQuads(std::string& out, const FrameBuffer& f, int row, int from,
+void appendQuads(std::string* out, const FrameBuffer& f, int row, int from,
                  int to) {
   const int kForeground = 38;
   const int kBackground = 48;
@@ -115,24 +115,24 @@ void appendQuads(std::string& out, const FrameBuffer& f, int row, int from,
     quadPixels(f, x, row, px);
     Rgb fg;
     Rgb bg;
-    const char* glyph = TerminalPainter::quadCell(px, fg, bg);
+    const char* glyph = TerminalPainter::quadCell(px, &fg, &bg);
     if (x == from || fg != lastFg) {
-      out += colourCode(kForeground, fg);
+      *out += colourCode(kForeground, fg);
       lastFg = fg;
     }
     if (glyph[0] != '\xE2' || glyph[2] != '\x88') {  // a full block needs no bg
       if (x == from || bg != lastBg) {
-        out += colourCode(kBackground, bg);
+        *out += colourCode(kBackground, bg);
         lastBg = bg;
       }
     }
-    out += glyph;
+    *out += glyph;
   }
 }
 
 }  // namespace
 
-const char* TerminalPainter::quadCell(const Rgb px[4], Rgb& fg, Rgb& bg) {
+const char* TerminalPainter::quadCell(const Rgb px[4], Rgb* fg, Rgb* bg) {
   int bestMask = 15;
   int bestError = -1;
   // The top-left pixel is always inked, so each split is tried once. The full
@@ -163,8 +163,8 @@ const char* TerminalPainter::quadCell(const Rgb px[4], Rgb& fg, Rgb& bg) {
     if (bestError < 0 || error < bestError) {
       bestError = error;
       bestMask = mask;
-      fg = mean[1];
-      bg = n[0] > 0 ? mean[0] : mean[1];
+      *fg = mean[1];
+      *bg = n[0] > 0 ? mean[0] : mean[1];
     }
   }
   return kQuadrants[bestMask];
@@ -175,7 +175,7 @@ std::string TerminalPainter::paintQuadFull(const FrameBuffer& frame,
   std::string out;
   for (int row = 0; row < cellRows(frame); ++row) {
     out += moveTo(topRow + row, 1);
-    appendQuads(out, frame, row, 0, quadColumns(frame));
+    appendQuads(&out, frame, row, 0, quadColumns(frame));
     out += kReset;
   }
   return out;
@@ -201,7 +201,7 @@ std::string TerminalPainter::paintQuadDiff(const FrameBuffer& prev,
         ++end;
       }
       out += moveTo(topRow + row, x + 1);
-      appendQuads(out, next, row, x, end);
+      appendQuads(&out, next, row, x, end);
       x = end;
     }
   }
@@ -215,7 +215,7 @@ std::string TerminalPainter::paintFull(const FrameBuffer& frame, int topRow) {
   std::string out;
   for (int row = 0; row < cellRows(frame); ++row) {
     out += moveTo(topRow + row, 1);
-    appendCells(out, frame, row, 0, frame.width());
+    appendCells(&out, frame, row, 0, frame.width());
     out += kReset;
   }
   return out;
@@ -239,7 +239,7 @@ std::string TerminalPainter::paintDiff(const FrameBuffer& prev,
         ++end;
       }
       out += moveTo(topRow + row, x + 1);
-      appendCells(out, next, row, x, end);
+      appendCells(&out, next, row, x, end);
       x = end;
     }
   }

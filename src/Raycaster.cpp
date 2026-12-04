@@ -70,10 +70,10 @@ Rgb groundColour(Ground g, double wx, double wy) {
  * Sky gradient and stars. samples is the smoothing factor: stars are placed
  * on the final (output) pixel grid so each one stays a full, bright pixel.
  */
-void drawSky(const RenderInput& in, FrameBuffer& f, double horizon,
+void drawSky(const RenderInput& in, FrameBuffer* f, double horizon,
              int samples) {
-  const int w = f.width();
-  for (int y = 0; y < horizon && y < f.height(); ++y) {
+  const int w = f->width();
+  for (int y = 0; y < horizon && y < f->height(); ++y) {
     const Rgb row = mix(in.sky.top, in.sky.horizon, std::pow(y / horizon, 1.6));
     for (int x = 0; x < w; ++x) {
       Rgb c = row;
@@ -84,12 +84,12 @@ void drawSky(const RenderInput& in, FrameBuffer& f, double horizon,
           c = mix(c, kStar, 0.85);
         }
       }
-      f.set(x, y, c);
+      f->set(x, y, c);
     }
   }
 }
 
-void drawSunOrMoon(const RenderInput& in, FrameBuffer& f, double horizon) {
+void drawSunOrMoon(const RenderInput& in, FrameBuffer* f, double horizon) {
   if (!in.sky.sunVisible) {
     return;
   }
@@ -97,36 +97,36 @@ void drawSunOrMoon(const RenderInput& in, FrameBuffer& f, double horizon) {
   if (std::fabs(diff) >= kPi / 2) {
     return;
   }
-  const int w = f.width();
+  const int w = f->width();
   const double cx = w / 2.0 * (1 + std::tan(diff) / kFov);
   const double cy = horizon - in.sky.sunElevation * horizon * 0.9;
-  const double radius = f.height() * 0.075;
+  const double radius = f->height() * 0.075;
   const double aspect = in.pixelAspect;
   const Rgb disc = in.sky.moon ? kMoonColour : kSunColour;
   for (int y = 0; y < horizon; ++y) {
     for (int x = 0; x < w; ++x) {
       const double d = std::hypot((x - cx) / aspect, y - cy);
       if (d < radius) {
-        f.set(x, y, disc);
+        f->set(x, y, disc);
       } else if (d < radius * 1.7) {
-        f.set(x, y,
-              mix(f.get(x, y), disc, (radius * 1.7 - d) / (radius * 1.4)));
+        f->set(x, y,
+               mix(f->get(x, y), disc, (radius * 1.7 - d) / (radius * 1.4)));
       }
     }
   }
 }
 
-void drawMountains(const RenderInput& in, FrameBuffer& f, double horizon) {
-  const double k = f.height() / 80.0;
+void drawMountains(const RenderInput& in, FrameBuffer* f, double horizon) {
+  const double k = f->height() / 80.0;
   const double shade = 0.5 + 0.5 * in.sky.light;
-  for (int x = 0; x < f.width(); ++x) {
-    const double a = columnAngle(in.cam, x, f.width());
+  for (int x = 0; x < f->width(); ++x) {
+    const double a = columnAngle(in.cam, x, f->width());
     const double ridge =
         horizon - k * (5 + 3.5 * std::sin(a * 6 + 0.4) +
                        2.2 * std::sin(a * 17 + 2) + 1.2 * std::sin(a * 41));
     for (int y = std::max(0, static_cast<int>(ridge)); y < horizon; ++y) {
       const double t = 0.35 + 0.25 * (y - ridge) / (8 * k);
-      f.set(x, y, mix(scale(kMountain, shade), in.sky.horizon, t));
+      f->set(x, y, mix(scale(kMountain, shade), in.sky.horizon, t));
     }
   }
 }
@@ -146,18 +146,18 @@ struct GroundTextures {
   Rgb colour(Ground g, double wx, double wy) const {
     const Sprite* t = byKind[static_cast<int>(g)];
     Rgb c;
-    if (t != nullptr && textureTexel(*t, wx, wy, Rgb(), Rgb(), c)) {
+    if (t != nullptr && textureTexel(*t, wx, wy, Rgb(), Rgb(), &c)) {
       return c;
     }
     return groundColour(g, wx, wy);
   }
 };
 
-void drawGround(const RenderInput& in, FrameBuffer& f, double horizon,
+void drawGround(const RenderInput& in, FrameBuffer* f, double horizon,
                 double focal) {
-  const int w = f.width();
+  const int w = f->width();
   const GroundTextures textures(*in.map);
-  for (int y = static_cast<int>(horizon); y < f.height(); ++y) {
+  for (int y = static_cast<int>(horizon); y < f->height(); ++y) {
     const double dist = in.eyeHeight * focal / (y - horizon + 0.5);
     for (int x = 0; x < w; ++x) {
       const double cx = 2.0 * x / w - 1.0;
@@ -167,7 +167,7 @@ void drawGround(const RenderInput& in, FrameBuffer& f, double horizon,
           in.cam.y() + dist * (in.cam.dirY() + in.cam.planeY() * cx);
       const Rgb c = scale(textures.colour(in.map->groundAt(wx, wy), wx, wy),
                           in.sky.light);
-      f.set(x, y, mix(c, in.sky.horizon, fogAmount(dist)));
+      f->set(x, y, mix(c, in.sky.horizon, fogAmount(dist)));
     }
   }
 }
@@ -193,7 +193,7 @@ bool hasSlab(const std::vector<Overhang>& list, const Overhang& o) {
  * underside and, where the ray came in from a tile without it, its edge and
  * railing. side is the grid side crossed on the way in (-1 = ray starts here).
  */
-void drawSlab(const RenderInput& in, FrameBuffer& f, std::vector<double>& depth,
+void drawSlab(const RenderInput& in, FrameBuffer* f, std::vector<double>* depth,
               const Ray& r, const Overhang& o, bool edge, double near,
               double far, int side) {
   const double eye = in.eyeHeight;
@@ -205,7 +205,7 @@ void drawSlab(const RenderInput& in, FrameBuffer& f, std::vector<double>& depth,
     const double yFar = r.horizon + k / far;
     const int from =
         std::max(0, static_cast<int>(std::ceil(std::min(yNear, yFar))));
-    const int to = std::min(f.height(),
+    const int to = std::min(f->height(),
                             static_cast<int>(std::ceil(std::max(yNear, yFar))));
     for (int y = from; y < to; ++y) {
       const double dist = k / (y + 0.5 - r.horizon);
@@ -231,7 +231,7 @@ void drawSlab(const RenderInput& in, FrameBuffer& f, std::vector<double>& depth,
   const int from =
       std::max(0, static_cast<int>(std::ceil(r.horizon + (eye - top) * line)));
   const int to = std::min(
-      f.height(),
+      f->height(),
       static_cast<int>(std::ceil(r.horizon + (eye - o.bottom) * line)));
   const double fog = fogAmount(near);
   for (int y = from; y < to; ++y) {
@@ -239,7 +239,7 @@ void drawSlab(const RenderInput& in, FrameBuffer& f, std::vector<double>& depth,
     Rgb c;
     if (v < o.bottom + o.thickness) {
       c = Rgb(70, 48, 30);
-    } else if (!railTexel(u, v - o.bottom - o.thickness, c)) {
+    } else if (!railTexel(u, v - o.bottom - o.thickness, &c)) {
       continue;  // see through the railing
     }
     plot(f, depth, r.x, y, near,
@@ -247,8 +247,8 @@ void drawSlab(const RenderInput& in, FrameBuffer& f, std::vector<double>& depth,
   }
 }
 
-void drawSlabs(const RenderInput& in, FrameBuffer& f,
-               std::vector<double>& depth, const Ray& r,
+void drawSlabs(const RenderInput& in, FrameBuffer* f,
+               std::vector<double>* depth, const Ray& r,
                const std::vector<Overhang>& here,
                const std::vector<Overhang>& before, double near, double far,
                int side) {
@@ -277,11 +277,11 @@ bool isFacade(const BuildingDef& b, int side, double rdx, double rdy) {
   return b.style == "fence" || facesToward(b.facing, side, rdx, rdy);
 }
 
-void drawWallColumn(const RenderInput& in, FrameBuffer& f,
-                    std::vector<double>& depth, int x, double horizon,
+void drawWallColumn(const RenderInput& in, FrameBuffer* f,
+                    std::vector<double>* depth, int x, double horizon,
                     double focal) {
   const WorldMap& map = *in.map;
-  const int w = f.width();
+  const int w = f->width();
   const double cx = 2.0 * x / w - 1.0;
   const double rdx = in.cam.dirX() + in.cam.planeX() * cx;
   const double rdy = in.cam.dirY() + in.cam.planeY() * cx;
@@ -296,7 +296,7 @@ void drawWallColumn(const RenderInput& in, FrameBuffer& f,
   double sdx = rdx < 0 ? (px - mx) * ddx : (mx + 1 - px) * ddx;
   double sdy = rdy < 0 ? (py - my) * ddy : (my + 1 - py) * ddy;
   const bool night = in.sky.light < 0.45;
-  double clipBottom = f.height();
+  double clipBottom = f->height();
   const BuildingDef* previous = nullptr;
   int hits = 0;
   const Ray ray = {x, rdx, rdy, horizon, focal};
@@ -344,21 +344,21 @@ void drawWallColumn(const RenderInput& in, FrameBuffer& f,
     const int to = std::min(static_cast<int>(clipBottom),
                             static_cast<int>(std::ceil(bottom)));
     for (int y = from; y < to; ++y) {
-      if (depth[static_cast<std::vector<double>::size_type>(y) * w + x] <=
+      if ((*depth)[static_cast<std::vector<double>::size_type>(y) * w + x] <=
           perp) {
         continue;  // a ceiling or slab nearer than this wall
       }
       const double v = (bottom - y - 0.5) / line;
       bool glows = false;
-      Rgb c = wallTexel(*hit, u, v, facade, night, glows, texture);
+      Rgb c = wallTexel(*hit, u, v, facade, night, &glows, texture);
       if (!facade) {
         c = scale(c, kSideShade);
       }
       if (!glows) {
         c = scale(c, in.sky.light);
       }
-      f.set(x, y, mix(c, in.sky.horizon, fog));
-      depth[static_cast<std::vector<double>::size_type>(y) * w + x] = perp;
+      f->set(x, y, mix(c, in.sky.horizon, fog));
+      (*depth)[static_cast<std::vector<double>::size_type>(y) * w + x] = perp;
     }
     clipBottom = std::min(clipBottom, std::max(0.0, top));
     if (clipBottom <= 0) {
@@ -367,8 +367,8 @@ void drawWallColumn(const RenderInput& in, FrameBuffer& f,
   }
 }
 
-void drawSprites(const RenderInput& in, FrameBuffer& f,
-                 std::vector<double>& depth, double horizon, double focal) {
+void drawSprites(const RenderInput& in, FrameBuffer* f,
+                 std::vector<double>* depth, double horizon, double focal) {
   const BillboardView view = {
       &in.cam, in.eyeHeight, in.sky.light,          in.sky.horizon,
       horizon, focal,        focal * in.pixelAspect};
@@ -386,17 +386,17 @@ void drawSprites(const RenderInput& in, FrameBuffer& f,
 }
 
 /** Ears, mane, neck and reins of the horse you are riding. */
-void drawRidingOverlay(const RenderInput& in, FrameBuffer& f) {
-  const double u = f.height() / 80.0;
+void drawRidingOverlay(const RenderInput& in, FrameBuffer* f) {
+  const double u = f->height() / 80.0;
   const double ux = u * in.pixelAspect;  // the same size, across
-  const int w = f.width();
+  const int w = f->width();
   const double cx = w / 2.0;
-  const int baseY = static_cast<int>(f.height() - 26 * u);
+  const int baseY = static_cast<int>(f->height() - 26 * u);
   const Rgb coat = scale(Rgb(122, 74, 40), in.sky.light);
   const Rgb mane = scale(Rgb(34, 24, 18), in.sky.light);
   const Rgb ear = scale(Rgb(96, 58, 32), in.sky.light);
   const Rgb rein = scale(Rgb(44, 30, 20), in.sky.light);
-  for (int y = baseY; y < f.height(); ++y) {
+  for (int y = baseY; y < f->height(); ++y) {
     const double k = (y - baseY) / u;
     const double half = (5 + k * 0.62) * ux;
     for (int x = static_cast<int>(cx - half); x <= static_cast<int>(cx + half);
@@ -406,7 +406,7 @@ void drawRidingOverlay(const RenderInput& in, FrameBuffer& f) {
       if (std::fabs(x - cx) < 2.2 * ux && k < 20) {
         c = mane;
       }
-      f.set(x, y, c);
+      f->set(x, y, c);
     }
   }
   for (int side = -1; side <= 1; side += 2) {
@@ -415,14 +415,14 @@ void drawRidingOverlay(const RenderInput& in, FrameBuffer& f) {
       const double half = (6 * u - k) / 2.5 * in.pixelAspect;
       for (int x = static_cast<int>(earX - half);
            x <= static_cast<int>(earX + half); ++x) {
-        f.set(x, static_cast<int>(baseY - 6 * u + k), ear);
+        f->set(x, static_cast<int>(baseY - 6 * u + k), ear);
       }
     }
     for (int k = 0; k < static_cast<int>(28 * u); ++k) {
       const double at = cx + side * (6 * ux + k * 1.9 * in.pixelAspect);
       for (int dx = 0; dx < static_cast<int>(std::ceil(in.pixelAspect)); ++dx) {
-        f.set(static_cast<int>(at) + side * dx,
-              static_cast<int>(baseY + 6 * u + k * 0.75), rein);
+        f->set(static_cast<int>(at) + side * dx,
+               static_cast<int>(baseY + 6 * u + k * 0.75), rein);
       }
     }
   }
@@ -453,11 +453,11 @@ RenderInput::RenderInput(const WorldMap& world, const Camera& camera)
 namespace {
 
 /** Draws the whole view at the frame's own size, one sample per pixel. */
-void renderOnce(const RenderInput& in, FrameBuffer& frame,
-                std::vector<double>& depth, int samples) {
-  const int w = frame.width();
-  const int h = frame.height();
-  depth.assign(static_cast<std::vector<double>::size_type>(w) * h, kNoWall);
+void renderOnce(const RenderInput& in, FrameBuffer* frame,
+                std::vector<double>* depth, int samples) {
+  const int w = frame->width();
+  const int h = frame->height();
+  depth->assign(static_cast<std::vector<double>::size_type>(w) * h, kNoWall);
   const double horizon = h * kHorizonFraction;
   const double focal = w * 0.5 / in.pixelAspect;  // vertical
   drawSky(in, frame, horizon, samples);
@@ -475,17 +475,17 @@ void renderOnce(const RenderInput& in, FrameBuffer& frame,
 
 }  // namespace
 
-void renderView(const RenderInput& in, FrameBuffer& frame,
-                std::vector<double>& depth) {
-  const int w = frame.width();
-  const int h = frame.height();
-  depth.assign(static_cast<std::vector<double>::size_type>(w) * h, kNoWall);
+void renderView(const RenderInput& in, FrameBuffer* frame,
+                std::vector<double>* depth) {
+  const int w = frame->width();
+  const int h = frame->height();
+  depth->assign(static_cast<std::vector<double>::size_type>(w) * h, kNoWall);
   if (w == 0 || h == 0) {
     return;
   }
   const int s = std::max(1, std::min(in.smoothing, kMaxSmoothing));
   supersample(s, frame, depth,
-              [&in](FrameBuffer& f, std::vector<double>& d, int samples) {
+              [&in](FrameBuffer* f, std::vector<double>* d, int samples) {
                 renderOnce(in, f, d, samples);
               });
 }

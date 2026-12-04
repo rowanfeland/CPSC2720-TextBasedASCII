@@ -50,7 +50,7 @@ int main(int argc, char** argv) {
 
   std::unique_ptr<World> world = WorldBuilder::build();
   CommandRegistry registry;
-  CommandRegistry::registerDefaults(registry);
+  CommandRegistry::registerDefaults(&registry);
   GameState state;
   Player player(world->getStartRoom(), kCarryCapacity);
 
@@ -63,8 +63,8 @@ int main(int argc, char** argv) {
     RawTerminal raw;
     TerminalScreen screen;
     TerminalKeyInput keys;
-    ExteriorGame game(map, *world, player, state, registry, keys, screen,
-                      plain);
+    ExteriorGame game(map, world.get(), &player, &state, &registry, keys,
+                      screen, plain);
     game.setInteriors(loadInteriors(map, kInteriorFolder, std::cerr));
     SteadyTimeSource realTime;
     game.setTimeSource(&realTime);
@@ -84,7 +84,7 @@ int main(int argc, char** argv) {
 
   ConsoleDisplay display;
   ConsoleInput input;
-  Game game(*world, player, state, registry, scenes, display, input,
+  Game game(world.get(), &player, &state, &registry, scenes, display, input,
             plain ? ColourMode::Plain : ColourMode::Grey);
   game.run();
   return 0;

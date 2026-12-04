@@ -1,9 +1,9 @@
 #include "TimeSource.hpp"
 
-#include <chrono>
+#include <ctime>
 
 double SteadyTimeSource::seconds() {
-  return std::chrono::duration<double>(
-             std::chrono::steady_clock::now().time_since_epoch())
-      .count();
+  timespec now;
+  clock_gettime(CLOCK_MONOTONIC, &now);  // never jumps if the clock is changed
+  return now.tv_sec + now.tv_nsec / 1e9;
 }

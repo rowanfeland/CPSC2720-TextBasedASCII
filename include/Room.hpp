@@ -69,7 +69,7 @@ class Room {
    * @brief Whether the player may enter.
    * @param why Set to the reason when entry is refused.
    */
-  virtual bool canEnter(std::string& why) const;
+  virtual bool canEnter(std::string* why) const;
 
   /** @brief Message for a move in a direction with no usable exit. */
   virtual std::string noExitMessage(const std::string& exit) const;

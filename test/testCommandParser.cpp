@@ -34,7 +34,7 @@ TEST(CommandParserTest, ParserEmpty) {
 
 TEST(CommandRegistryTest, ExpandAliases) {
   CommandRegistry reg;
-  CommandRegistry::registerDefaults(reg);
+  CommandRegistry::registerDefaults(&reg);
   EXPECT_EQ("go north", reg.expand("n"));
   EXPECT_EQ("go saloon", reg.expand("enter saloon"));
   EXPECT_EQ("go out", reg.expand("leave"));
@@ -45,14 +45,14 @@ TEST(CommandRegistryTest, ExpandAliases) {
 
 TEST(CommandRegistryTest, FindUnknownNull) {
   CommandRegistry reg;
-  CommandRegistry::registerDefaults(reg);
+  CommandRegistry::registerDefaults(&reg);
   EXPECT_EQ(nullptr, reg.find("dance"));
   EXPECT_NE(nullptr, reg.find("go"));
 }
 
 TEST(CommandRegistryTest, HelpListsAll) {
   CommandRegistry reg;
-  CommandRegistry::registerDefaults(reg);
+  CommandRegistry::registerDefaults(&reg);
   const std::string help = reg.helpText();
   int lines = 0;
   for (std::string::size_type i = 0; i < help.size(); ++i) {

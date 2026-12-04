@@ -65,7 +65,7 @@ struct Ray {
 Rgb sample(const Sprite* t, double u, double v, const BuildingDef& b,
            const Rgb& fallback) {
   Rgb c;
-  if (t != nullptr && textureTexel(*t, u, v, b.base, b.trim, c)) {
+  if (t != nullptr && textureTexel(*t, u, v, b.base, b.trim, &c)) {
     return c;
   }
   return fallback;
@@ -81,7 +81,7 @@ double rowAt(const Scene& s, double h, double d) {
 }
 
 /** A level plane at height h across the tile from near to far. */
-void drawPlane(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
+void drawPlane(const Scene& s, FrameBuffer* f, std::vector<double>* depth,
                const Ray& r, double h, double near, double far, bool roof) {
   const double eye = s.v->eyeZ;
   if (std::fabs(eye - h) < 1e-6) {
@@ -94,7 +94,7 @@ void drawPlane(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
   const int from =
       std::max(0, static_cast<int>(std::ceil(std::min(a, b) - 0.5)));
   const int to =
-      std::min(f.height(), static_cast<int>(std::ceil(std::max(a, b) - 0.5)));
+      std::min(f->height(), static_cast<int>(std::ceil(std::max(a, b) - 0.5)));
   for (int y = from; y < to; ++y) {
     const double dist = k / (y + 0.5 - s.horizon);
     if (dist <= 0) {
@@ -111,7 +111,7 @@ void drawPlane(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
 }
 
 /** A wall or door face where the ray enters the tile, on one level. */
-void drawFace(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
+void drawFace(const Scene& s, FrameBuffer* f, std::vector<double>* depth,
               const Ray& r, const BuildingDef& def, int level, double near,
               int side) {
   const double base = level * kRoomHeight;
@@ -122,11 +122,11 @@ void drawFace(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
   const int from = std::max(
       0, static_cast<int>(std::ceil(rowAt(s, base + kRoomHeight, near) - 0.5)));
   const int to = std::min(
-      f.height(), static_cast<int>(std::ceil(rowAt(s, base, near) - 0.5)));
+      f->height(), static_cast<int>(std::ceil(rowAt(s, base, near) - 0.5)));
   for (int y = from; y < to; ++y) {
     const double v = s.v->eyeZ - (y + 0.5 - s.horizon) / line - base;
     bool glows = false;
-    Rgb c = wallTexel(def, u, v, facade, s.v->night, glows, s.wallTex);
+    Rgb c = wallTexel(def, u, v, facade, s.v->night, &glows, s.wallTex);
     if (!facade) {
       c = scale(c, kSideShade);
     }
@@ -135,11 +135,11 @@ void drawFace(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
 }
 
 /** The sloped top of a staircase tile, solved row by row. */
-void drawStairs(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
+void drawStairs(const Scene& s, FrameBuffer* f, std::vector<double>* depth,
                 const Ray& r, int tx, int ty, int level, double near,
                 double far) {
   StairStep step;
-  s.in->stairs(tx, ty, level, step);
+  s.in->stairs(tx, ty, level, &step);
   const double cx = s.v->cam.x();
   const double cy = s.v->cam.y();
   const double hn =
@@ -153,8 +153,8 @@ void drawStairs(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
   const double yb = rowAt(s, hf, far);
   const int from =
       std::max(0, static_cast<int>(std::ceil(std::min(ya, yb) - 0.5)));
-  const int to =
-      std::min(f.height(), static_cast<int>(std::ceil(std::max(ya, yb) - 0.5)));
+  const int to = std::min(f->height(),
+                          static_cast<int>(std::ceil(std::max(ya, yb) - 0.5)));
   for (int y = from; y < to; ++y) {
     const double denom = y + 0.5 - s.horizon + slope * s.focal;
     if (std::fabs(denom) < 1e-9) {
@@ -180,7 +180,7 @@ void drawStairs(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
 }
 
 /** The side (or back) of a staircase where the ray enters its tile. */
-void drawStairsSide(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
+void drawStairsSide(const Scene& s, FrameBuffer* f, std::vector<double>* depth,
                     const Ray& r, int tx, int ty, int level, double near,
                     int side) {
   const double base = level * kRoomHeight;
@@ -192,7 +192,7 @@ void drawStairsSide(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
   const int from =
       std::max(0, static_cast<int>(std::ceil(rowAt(s, top, near) - 0.5)));
   const int to = std::min(
-      f.height(), static_cast<int>(std::ceil(rowAt(s, base, near) - 0.5)));
+      f->height(), static_cast<int>(std::ceil(rowAt(s, base, near) - 0.5)));
   for (int y = from; y < to; ++y) {
     const double v = s.v->eyeZ - (y + 0.5 - s.horizon) / line;
     const Rgb c =
@@ -202,7 +202,7 @@ void drawStairsSide(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
 }
 
 /** A railing (and the slab edge) along the edge of a hole, see-through. */
-void drawRailing(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
+void drawRailing(const Scene& s, FrameBuffer* f, std::vector<double>* depth,
                  const Ray& r, int level, double near, int side) {
   const double base = level * kRoomHeight;
   const double u =
@@ -211,12 +211,12 @@ void drawRailing(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
   const int from = std::max(
       0, static_cast<int>(std::ceil(rowAt(s, base + kRailHeight, near) - 0.5)));
   const int to = std::min(
-      f.height(),
+      f->height(),
       static_cast<int>(std::ceil(rowAt(s, base - kSlabThickness, near) - 0.5)));
   for (int y = from; y < to; ++y) {
     const double v = s.v->eyeZ - (y + 0.5 - s.horizon) / line - base;
     Rgb c = kSlabEdge;
-    if (v >= 0 && !railTexel(u, v, c)) {
+    if (v >= 0 && !railTexel(u, v, &c)) {
       continue;  // see through between the balusters
     }
     plot(f, depth, r.x, y, near, shade(s, c, near));
@@ -227,12 +227,12 @@ void drawRailing(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
  */
 bool stairsTop(const Interior& in, int hx, int hy, int fx, int fy, int level) {
   StairStep step;
-  return in.stairs(hx, hy, level - 1, step) && hx + step.dx == fx &&
+  return in.stairs(hx, hy, level - 1, &step) && hx + step.dx == fx &&
          hy + step.dy == fy;
 }
 
 /** Everything in tile (tx, ty), which the ray crosses from near to far. */
-void drawTile(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
+void drawTile(const Scene& s, FrameBuffer* f, std::vector<double>* depth,
               const Ray& r, int tx, int ty, int px, int py, bool hasPrev,
               double near, double far, int side) {
   const Interior& in = *s.in;
@@ -257,8 +257,8 @@ void drawTile(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
       drawStairs(s, f, depth, r, tx, ty, level, near, far);
       StairStep here;
       StairStep prev;
-      in.stairs(tx, ty, level, here);
-      const bool sameRun = in.stairs(px, py, level, prev) &&
+      in.stairs(tx, ty, level, &here);
+      const bool sameRun = in.stairs(px, py, level, &prev) &&
                            prev.dx == here.dx && prev.dy == here.dy;
       if (hasPrev && !sameRun) {
         drawStairsSide(s, f, depth, r, tx, ty, level, near, side);
@@ -287,10 +287,10 @@ bool allSolid(const Interior& in, int x, int y) {
   return true;
 }
 
-void drawColumn(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
+void drawColumn(const Scene& s, FrameBuffer* f, std::vector<double>* depth,
                 int x) {
   const Camera& cam = s.v->cam;
-  const double cx = 2.0 * x / f.width() - 1.0;
+  const double cx = 2.0 * x / f->width() - 1.0;
   const Ray r = {x, cam.dirX() + cam.planeX() * cx,
                  cam.dirY() + cam.planeY() * cx};
   int mx = static_cast<int>(std::floor(cam.x()));
@@ -332,7 +332,7 @@ void drawColumn(const Scene& s, FrameBuffer& f, std::vector<double>& depth,
   }
 }
 
-void drawProps(const Scene& s, FrameBuffer& f, std::vector<double>& depth) {
+void drawProps(const Scene& s, FrameBuffer* f, std::vector<double>* depth) {
   const BillboardView view = {&s.v->cam,        s.v->eyeZ, s.v->sky.light,
                               s.v->sky.horizon, s.horizon, s.focal,
                               s.focalX};
@@ -350,12 +350,12 @@ const Sprite* lookUp(const WorldMap* look, const std::string& name) {
   return look == nullptr ? nullptr : look->texture(name);
 }
 
-void renderOnce(const InteriorView& v, FrameBuffer& frame,
-                std::vector<double>& depth) {
-  const int w = frame.width();
-  const int h = frame.height();
-  depth.assign(static_cast<std::vector<double>::size_type>(w) * h, kNoWall);
-  frame.fill(v.sky.horizon);
+void renderOnce(const InteriorView& v, FrameBuffer* frame,
+                std::vector<double>* depth) {
+  const int w = frame->width();
+  const int h = frame->height();
+  depth->assign(static_cast<std::vector<double>::size_type>(w) * h, kNoWall);
+  frame->fill(v.sky.horizon);
   if (v.interior == nullptr || v.interior->levels() == 0) {
     return;
   }
@@ -405,17 +405,17 @@ InteriorView::InteriorView(const Interior& in, const Camera& camera)
   sky.horizon = Rgb(26, 19, 14);
 }
 
-void renderInterior(const InteriorView& v, FrameBuffer& frame,
-                    std::vector<double>& depth) {
-  const int w = frame.width();
-  const int h = frame.height();
-  depth.assign(static_cast<std::vector<double>::size_type>(w) * h, kNoWall);
+void renderInterior(const InteriorView& v, FrameBuffer* frame,
+                    std::vector<double>* depth) {
+  const int w = frame->width();
+  const int h = frame->height();
+  depth->assign(static_cast<std::vector<double>::size_type>(w) * h, kNoWall);
   if (w == 0 || h == 0) {
     return;
   }
   const int s = std::max(1, std::min(v.smoothing, kMaxSmoothing));
   supersample(s, frame, depth,
-              [&v](FrameBuffer& f, std::vector<double>& d, int) {
+              [&v](FrameBuffer* f, std::vector<double>* d, int) {
                 renderOnce(v, f, d);
               });
 }

@@ -19,9 +19,9 @@ bool LockedRoom::unlock(const std::string& keyId) {
 
 bool LockedRoom::isLocked() const { return locked_; }
 
-bool LockedRoom::canEnter(std::string& why) const {
+bool LockedRoom::canEnter(std::string* why) const {
   if (locked_) {
-    why = "The door is locked. You need a key.";
+    *why = "The door is locked. You need a key.";
     return false;
   }
   return true;

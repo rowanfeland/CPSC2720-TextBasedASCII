@@ -24,8 +24,8 @@ namespace {
 WorldMap smallWorld() {
   WorldMap map;
   std::ostringstream warn;
-  parseTownMap(kMap, map);
-  parseBuildings(kBuildings, map, warn);
+  parseTownMap(kMap, &map);
+  parseBuildings(kBuildings, &map, warn);
   return map;
 }
 
@@ -65,7 +65,7 @@ TEST(WorldMapTest, Blocking) {
 
 TEST(WorldMapTest, UnknownCharIsOpenSand) {
   WorldMap map;
-  parseTownMap("..\n.?\n", map);
+  parseTownMap("..\n.?\n", &map);
   EXPECT_FALSE(map.isBlocked(1.5, 1.5));
   EXPECT_EQ(Ground::Sand, map.groundAt(1.5, 1.5));
   EXPECT_FALSE(map.isBlocked(0.5, 0.5));
@@ -73,13 +73,13 @@ TEST(WorldMapTest, UnknownCharIsOpenSand) {
 
 TEST(WorldMapTest, UndefinedBuildingLetterIsOpen) {
   WorldMap map;
-  parseTownMap("q.\n..\n", map);
+  parseTownMap("q.\n..\n", &map);
   EXPECT_FALSE(map.isBlocked(0.5, 0.5));
 }
 
 TEST(WorldMapTest, RaggedRowsPadded) {
   WorldMap map;
-  ASSERT_TRUE(parseTownMap("....\n..\r\n.\n", map));
+  ASSERT_TRUE(parseTownMap("....\n..\r\n.\n", &map));
   EXPECT_EQ(4, map.width());
   EXPECT_EQ(3, map.height());
   EXPECT_FALSE(map.isBlocked(3.5, 2.5));
@@ -87,13 +87,13 @@ TEST(WorldMapTest, RaggedRowsPadded) {
 
 TEST(WorldMapTest, EmptyMapRejected) {
   WorldMap map;
-  EXPECT_FALSE(parseTownMap("", map));
-  EXPECT_FALSE(parseTownMap("\n\n", map));
+  EXPECT_FALSE(parseTownMap("", &map));
+  EXPECT_FALSE(parseTownMap("\n\n", &map));
 }
 
 TEST(WorldMapTest, NoStartUsesFirstOpenTile) {
   WorldMap map;
-  parseTownMap("##\n#.\n", map);
+  parseTownMap("##\n#.\n", &map);
   EXPECT_DOUBLE_EQ(1.5, map.start().x);
   EXPECT_DOUBLE_EQ(1.5, map.start().y);
 }
@@ -110,7 +110,7 @@ TEST(WorldMapTest, ZoneAt) {
   std::ostringstream warn;
   EXPECT_EQ(2, parseZones("inner 1 1 2 2 The inner part.\n"
                           "outer 0 0 6 5 Everything else.\n",
-                          map, warn));
+                          &map, warn));
   ASSERT_NE(nullptr, map.zoneAt(1.5, 1.5));
   EXPECT_EQ("inner", map.zoneAt(1.5, 1.5)->roomId);
   EXPECT_EQ("The inner part.", map.zoneAt(1.5, 1.5)->description);
@@ -120,7 +120,7 @@ TEST(WorldMapTest, ZoneAt) {
 
 TEST(WorldMapTest, FootprintAndOverhangs) {
   WorldMap map;
-  parseTownMap("....\n.aa.\n.aa.\n", map);
+  parseTownMap("....\n.aa.\n.aa.\n", &map);
   const Rect fp = map.footprint('a');
   EXPECT_EQ(1, fp.x);
   EXPECT_EQ(1, fp.y);

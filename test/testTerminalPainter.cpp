@@ -96,33 +96,33 @@ TEST(TerminalPainterTest, QuadCellPicksTheBestSplit) {
   // Left column red, right column blue: the left-half block.
   const Rgb left[4] = {red, blue, red, blue};
   EXPECT_EQ(std::string("\xE2\x96\x8C"),
-            TerminalPainter::quadCell(left, fg, bg));
+            TerminalPainter::quadCell(left, &fg, &bg));
   EXPECT_TRUE(fg == red);
   EXPECT_TRUE(bg == blue);
   // Only the top-left differs: the top-left quadrant.
   const Rgb corner[4] = {red, blue, blue, blue};
   EXPECT_EQ(std::string("\xE2\x96\x98"),
-            TerminalPainter::quadCell(corner, fg, bg));
+            TerminalPainter::quadCell(corner, &fg, &bg));
   // Diagonal.
   const Rgb diag[4] = {red, blue, blue, red};
   EXPECT_EQ(std::string("\xE2\x96\x9A"),
-            TerminalPainter::quadCell(diag, fg, bg));
+            TerminalPainter::quadCell(diag, &fg, &bg));
   // Top-left is always the inked colour, so "all but top-left" inverts.
   const Rgb three[4] = {blue, red, red, red};
   EXPECT_EQ(std::string("\xE2\x96\x98"),
-            TerminalPainter::quadCell(three, fg, bg));
+            TerminalPainter::quadCell(three, &fg, &bg));
   EXPECT_TRUE(fg == blue);
   EXPECT_TRUE(bg == red);
   // One colour: a full block.
   const Rgb flat[4] = {red, red, red, red};
   EXPECT_EQ(std::string("\xE2\x96\x88"),
-            TerminalPainter::quadCell(flat, fg, bg));
+            TerminalPainter::quadCell(flat, &fg, &bg));
   EXPECT_TRUE(fg == red);
   // Three colours: the two nearest share a side.
   const Rgb mixed[4] = {Rgb(0, 0, 0), Rgb(10, 10, 10), Rgb(250, 250, 250),
                         Rgb(240, 240, 240)};
   EXPECT_EQ(std::string("\xE2\x96\x80"),
-            TerminalPainter::quadCell(mixed, fg, bg));
+            TerminalPainter::quadCell(mixed, &fg, &bg));
   EXPECT_TRUE(fg == Rgb(5, 5, 5));
 }
 

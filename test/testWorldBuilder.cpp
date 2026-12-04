@@ -89,7 +89,7 @@ TEST(WorldBuilderTest, EvidenceRoomEnterable) {
   Room* evidence = world->getRoom("evidence_room");
   ASSERT_NE(nullptr, evidence);
   std::string why;
-  EXPECT_TRUE(evidence->canEnter(why));
+  EXPECT_TRUE(evidence->canEnter(&why));
 }
 
 TEST(WorldBuilderTest, StartIsDesertRoad) {

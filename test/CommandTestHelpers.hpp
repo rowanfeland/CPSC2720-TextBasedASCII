@@ -16,10 +16,10 @@
 #include "Player.hpp"
 
 /** Runs one typed line through the registry; "?" if the verb is unknown. */
-inline std::string runLine(CommandRegistry& reg, const std::string& line,
-                           Player& p, GameState& s) {
-  ParsedCommand c = CommandParser::parse(reg.expand(line));
-  Command* cmd = reg.find(c.verb);
+inline std::string runLine(CommandRegistry* reg, const std::string& line,
+                           Player* p, GameState* s) {
+  ParsedCommand c = CommandParser::parse(reg->expand(line));
+  Command* cmd = reg->find(c.verb);
   return cmd == nullptr ? std::string("?") : cmd->execute(c, p, s);
 }
 

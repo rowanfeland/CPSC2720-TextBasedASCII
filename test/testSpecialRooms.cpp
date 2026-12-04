@@ -32,13 +32,13 @@ TEST(LockedRoomTest, LockedBlocksUntilUnlocked) {
                       SceneKind::Indoor, "iron_key");
   std::string why;
   EXPECT_TRUE(evidence.isLocked());
-  EXPECT_FALSE(evidence.canEnter(why));
+  EXPECT_FALSE(evidence.canEnter(&why));
   EXPECT_EQ("The door is locked. You need a key.", why);
   EXPECT_FALSE(evidence.unlock("brass_key"));
   EXPECT_TRUE(evidence.isLocked());
   EXPECT_TRUE(evidence.unlock("iron_key"));
   EXPECT_FALSE(evidence.isLocked());
-  EXPECT_TRUE(evidence.canEnter(why));
+  EXPECT_TRUE(evidence.canEnter(&why));
 }
 
 TEST(HazardRoomTest, HazardAddsUnease) {

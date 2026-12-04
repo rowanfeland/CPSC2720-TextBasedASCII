@@ -19,9 +19,9 @@ TEST(EnvironmentCommandsTest, LookRoom) {
   Player p(&hall, 6);
   GameState s;
   CommandRegistry reg;
-  CommandRegistry::registerDefaults(reg);
+  CommandRegistry::registerDefaults(&reg);
   EXPECT_NE(std::string::npos,
-            runLine(reg, "look", p, s).find("A quiet hall."));
+            runLine(&reg, "look", &p, &s).find("A quiet hall."));
 }
 
 TEST(EnvironmentCommandsTest, LookItem) {
@@ -30,8 +30,8 @@ TEST(EnvironmentCommandsTest, LookItem) {
   Player p(&hall, 6);
   GameState s;
   CommandRegistry reg;
-  CommandRegistry::registerDefaults(reg);
-  EXPECT_EQ("A dented tin cup.", runLine(reg, "look cup", p, s));
+  CommandRegistry::registerDefaults(&reg);
+  EXPECT_EQ("A dented tin cup.", runLine(&reg, "look cup", &p, &s));
 }
 
 TEST(EnvironmentCommandsTest, LookMissing) {
@@ -39,8 +39,8 @@ TEST(EnvironmentCommandsTest, LookMissing) {
   Player p(&hall, 6);
   GameState s;
   CommandRegistry reg;
-  CommandRegistry::registerDefaults(reg);
-  EXPECT_EQ("You see no rope here.", runLine(reg, "look rope", p, s));
+  CommandRegistry::registerDefaults(&reg);
+  EXPECT_EQ("You see no rope here.", runLine(&reg, "look rope", &p, &s));
 }
 
 TEST(EnvironmentCommandsTest, GoLockedBlocked) {
@@ -50,9 +50,9 @@ TEST(EnvironmentCommandsTest, GoLockedBlocked) {
   Player p(&hall, 6);
   GameState s;
   CommandRegistry reg;
-  CommandRegistry::registerDefaults(reg);
+  CommandRegistry::registerDefaults(&reg);
   EXPECT_EQ("The door is locked. You need a key.",
-            runLine(reg, "enter vault", p, s));
+            runLine(&reg, "enter vault", &p, &s));
   EXPECT_EQ(&hall, p.getCurrentRoom());
 }
 
@@ -62,7 +62,7 @@ TEST(EnvironmentCommandsTest, LoopMessage) {
   Player p(&road, 6);
   GameState s;
   CommandRegistry reg;
-  CommandRegistry::registerDefaults(reg);
-  EXPECT_EQ("The road east shimmers.", runLine(reg, "go east", p, s));
+  CommandRegistry::registerDefaults(&reg);
+  EXPECT_EQ("The road east shimmers.", runLine(&reg, "go east", &p, &s));
   EXPECT_EQ(&road, p.getCurrentRoom());
 }

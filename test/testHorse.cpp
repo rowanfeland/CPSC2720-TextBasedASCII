@@ -10,7 +10,7 @@ namespace {
 
 WorldMap openMap() {
   WorldMap map;
-  parseTownMap("........\n........\n........\n........\n", map);
+  parseTownMap("........\n........\n........\n........\n", &map);
   return map;
 }
 
@@ -39,7 +39,7 @@ TEST(HorseTest, DismountLeavesHorseBeside) {
 
 TEST(HorseTest, DismountAgainstWallStaysUnderYou) {
   WorldMap map;
-  parseTownMap("....\n....\n####\n", map);
+  parseTownMap("....\n....\n####\n", &map);
   Horse h(Point2(1.5, 1.5), true);
   h.dismount(map, Point2(1.5, 1.5), 0.0);
   EXPECT_NEAR(1.5, h.position().x, 1e-9);

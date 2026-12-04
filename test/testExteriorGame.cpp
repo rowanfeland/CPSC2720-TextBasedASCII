@@ -41,9 +41,9 @@ class FakeScreen : public IScreen {
  public:
   FakeScreen(int cols, int rows) : cols_(cols), rows_(rows) {}
   void write(const std::string& text) override { writes.push_back(text); }
-  bool size(int& cols, int& rows) override {
-    cols = cols_;
-    rows = rows_;
+  bool size(int* cols, int* rows) override {
+    *cols = cols_;
+    *rows = rows_;
     return true;
   }
   std::string all() const {
@@ -91,7 +91,7 @@ struct Harness {
         world(WorldBuilder::build()),
         player(world->getStartRoom(), 6),
         screen(cols, rows) {
-    CommandRegistry::registerDefaults(registry);
+    CommandRegistry::registerDefaults(&registry);
   }
 
   static WorldMap loadWorldQuietly() {
@@ -101,7 +101,7 @@ struct Harness {
 
   ExteriorGame* play(const std::vector<Key>& keys, bool plain = false) {
     keySource.reset(new FakeKeys(keys));
-    game.reset(new ExteriorGame(map, *world, player, state, registry,
+    game.reset(new ExteriorGame(map, world.get(), &player, &state, &registry,
                                 *keySource, screen, plain));
     game->run();
     return game.get();
@@ -284,8 +284,8 @@ TEST(ExteriorGameTest, RealTimeMovesTheClock) {
   Harness h;
   SteppingTime time(2.0);  // 2 real seconds per tick
   h.keySource.reset(new FakeKeys(repeat(KeyType::None, 10)));
-  ExteriorGame g(h.map, *h.world, h.player, h.state, h.registry, *h.keySource,
-                 h.screen, false);
+  ExteriorGame g(h.map, h.world.get(), &h.player, &h.state, &h.registry,
+                 *h.keySource, h.screen, false);
   g.setTimeSource(&time);
   g.run();
   // 30 game minutes per real minute: 2 s -> 1 game minute, 10 ticks.
@@ -315,8 +315,8 @@ TEST(ExteriorGameTest, RealTimeStopsAtFour) {
   Harness h;
   SteppingTime time(600.0);  // 10 real minutes per tick = 5 game hours
   h.keySource.reset(new FakeKeys(repeat(KeyType::None, 6)));
-  ExteriorGame g(h.map, *h.world, h.player, h.state, h.registry, *h.keySource,
-                 h.screen, false);
+  ExteriorGame g(h.map, h.world.get(), &h.player, &h.state, &h.registry,
+                 *h.keySource, h.screen, false);
   g.setTimeSource(&time);
   g.run();
   EXPECT_EQ("04:00", g.clock().format());
@@ -423,9 +423,9 @@ TEST(ExteriorGameTest, InsideLookAndTake) {
 TEST(ExteriorGameTest, LockedDoorStaysShut) {
   WorldMap map;
   std::ostringstream warn;
-  parseTownMap("......\n.aaa..\n..@...\n", map);
+  parseTownMap("......\n.aaa..\n..@...\n", &map);
   parseBuildings(
-      "a vault \"VAULT\" 1.2 planks 1,1,1 2,2,2 2,2 S evidence_room\n", map,
+      "a vault \"VAULT\" 1.2 planks 1,1,1 2,2,2 2,2 S evidence_room\n", &map,
       warn);
   World world;
   Room* vault = world.addRoom(std::unique_ptr<Room>(
@@ -433,12 +433,12 @@ TEST(ExteriorGameTest, LockedDoorStaysShut) {
                      SceneKind::Indoor, "iron_key")));
   world.setStartRoom(vault);
   CommandRegistry registry;
-  CommandRegistry::registerDefaults(registry);
+  CommandRegistry::registerDefaults(&registry);
   GameState state;
   Player player(vault, 6);
   FakeKeys keys(join(typed("dismount"), typed("enter")));
   FakeScreen screen(100, 30);
-  ExteriorGame g(map, world, player, state, registry, keys, screen, false);
+  ExteriorGame g(map, &world, &player, &state, &registry, keys, screen, false);
   g.run();
   EXPECT_EQ("The door is locked. You need a key.", g.lastMessage());
   EXPECT_FALSE(g.isInside());
@@ -500,22 +500,22 @@ struct HotelHarness {
         player(world->getStartRoom(), 6),
         screen(100, 30) {
     std::ostringstream warn;
-    parseTownMap("......\n.aaa..\n..@...\n", map);
+    parseTownMap("......\n.aaa..\n..@...\n", &map);
     parseBuildings(
-        "a hotel \"HOTEL\" 2.0 planks 1,1,1 2,2,2 2,2 S hotel_lobby\n", map,
+        "a hotel \"HOTEL\" 2.0 planks 1,1,1 2,2,2 2,2 S hotel_lobby\n", &map,
         warn);
-    CommandRegistry::registerDefaults(registry);
+    CommandRegistry::registerDefaults(&registry);
   }
 
   ExteriorGame* play(const std::vector<Key>& more, const char* interior) {
     keys.reset(
         new FakeKeys(join(join(typed("dismount"), typed("enter")), more)));
-    game.reset(new ExteriorGame(map, *world, player, state, registry, *keys,
-                                screen, false));
+    game.reset(new ExteriorGame(map, world.get(), &player, &state, &registry,
+                                *keys, screen, false));
     if (interior != nullptr) {
       Interior in;
       std::ostringstream warn;
-      parseInterior(interior, map.buildings()[0], map, "hotel.txt", in, warn);
+      parseInterior(interior, map.buildings()[0], map, "hotel.txt", &in, warn);
       std::map<std::string, Interior> all;
       all["hotel"] = in;
       all["empty"] = Interior();  // ignored: no floors

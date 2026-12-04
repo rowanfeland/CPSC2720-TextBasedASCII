@@ -6,10 +6,10 @@
 #include "Item.hpp"
 #include "Room.hpp"
 
-std::string LookCommand::execute(const ParsedCommand& cmd, Player& player,
-                                 GameState& state) {
+std::string LookCommand::execute(const ParsedCommand& cmd, Player* player,
+                                 GameState* state) {
   (void)state;
-  const Room* here = player.getCurrentRoom();
+  const Room* here = player->getCurrentRoom();
   if (cmd.noun.empty()) {
     return here->describe();
   }
@@ -19,7 +19,7 @@ std::string LookCommand::execute(const ParsedCommand& cmd, Player& player,
       return item->examine();
     }
   }
-  const Item* carried = player.getInventory().find(cmd.noun);
+  const Item* carried = player->getInventory().find(cmd.noun);
   if (carried != nullptr) {
     return carried->examine();
   }

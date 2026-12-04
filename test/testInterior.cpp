@@ -64,7 +64,7 @@ Interior parsed(const std::string& text, std::ostream& warn,
                 double height = 2.0) {
   Interior in;
   EXPECT_TRUE(parseInterior(text, building('S', height, "planks"), WorldMap(),
-                            "x.txt", in, warn));
+                            "x.txt", &in, warn));
   return in;
 }
 
@@ -128,14 +128,14 @@ TEST(InteriorTest, EveryDefaultBoxCanBeEntered) {
   const char facings[] = {'N', 'S', 'E', 'W'};
   for (char f : facings) {
     WorldMap town;
-    parseTownMap(".....\n.aaa.\n.aaa.\n.....\n", town);
+    parseTownMap(".....\n.aaa.\n.aaa.\n.....\n", &town);
     BuildingDef b = building(f, 2.7, "planks");
     b.doorX = 2;
     b.doorY = 2;
     const Interior in = defaultInterior(b, town);
     EXPECT_EQ(3, in.levels()) << f;
     double z = 0;
-    EXPECT_TRUE(in.canStand(in.entry().x, in.entry().y, 0, z)) << f;
+    EXPECT_TRUE(in.canStand(in.entry().x, in.entry().y, 0, &z)) << f;
   }
 }
 
@@ -168,14 +168,14 @@ TEST(InteriorTest, StairsClimbOneFloorOverTheirLength) {
   std::ostringstream warn;
   const Interior in = parsed(kStairs, warn);
   StairStep step;
-  ASSERT_TRUE(in.stairs(3, 1, 0, step));
+  ASSERT_TRUE(in.stairs(3, 1, 0, &step));
   EXPECT_EQ(1, step.dx);
   EXPECT_EQ(0, step.dy);
   EXPECT_EQ(3, step.length);
   EXPECT_NEAR(0.0, in.stairsHeight(2, 1, 0, 2.0, 1.5), 1e-9);
   EXPECT_NEAR(0.5, in.stairsHeight(3, 1, 0, 3.5, 1.5), 1e-9);
   EXPECT_NEAR(1.0, in.stairsHeight(4, 1, 0, 5.0, 1.5), 1e-9);
-  EXPECT_FALSE(in.stairs(1, 1, 0, step));
+  EXPECT_FALSE(in.stairs(1, 1, 0, &step));
   EXPECT_NEAR(1.0, in.stairsHeight(1, 1, 1, 1.5, 1.5), 1e-9);  // not stairs
 }
 
@@ -194,14 +194,14 @@ TEST(InteriorTest, StairsInEveryDirection) {
     std::ostringstream warn;
     const Interior in = parsed(grids[i], warn);
     double z = -1;
-    ASSERT_TRUE(
-        in.surfaceAt(foot[i][0] + (i == 2 ? -0.01 : 0),
-                     foot[i][1] + (i == 0 ? -0.01 : (i == 1 ? 0.01 : 0)), 0, z))
+    ASSERT_TRUE(in.surfaceAt(
+        foot[i][0] + (i == 2 ? -0.01 : 0),
+        foot[i][1] + (i == 0 ? -0.01 : (i == 1 ? 0.01 : 0)), 0, &z))
         << i;
     EXPECT_NEAR(0.0, z, 0.02) << i;
     ASSERT_TRUE(in.surfaceAt(top[i][0] + (i == 2 ? 0.01 : 0),
                              top[i][1] + (i == 0 ? 0.01 : (i == 1 ? -0.01 : 0)),
-                             0.9, z))
+                             0.9, &z))
         << i;
     EXPECT_NEAR(1.0, z, 0.02) << i;
   }
@@ -211,17 +211,17 @@ TEST(InteriorTest, SurfacesWithinAStep) {
   std::ostringstream warn;
   const Interior in = parsed(kStairs, warn);
   double z = 0;
-  ASSERT_TRUE(in.surfaceAt(1.5, 2.5, 0, z));
+  ASSERT_TRUE(in.surfaceAt(1.5, 2.5, 0, &z));
   EXPECT_DOUBLE_EQ(0, z);
-  EXPECT_FALSE(in.surfaceAt(0.5, 0.5, 0, z));  // wall
+  EXPECT_FALSE(in.surfaceAt(0.5, 0.5, 0, &z));  // wall
   ASSERT_TRUE(
-      in.surfaceAt(1.5, 2.5, 0.0, z));  // can't jump up to the floor above
+      in.surfaceAt(1.5, 2.5, 0.0, &z));  // can't jump up to the floor above
   EXPECT_DOUBLE_EQ(0, z);
-  ASSERT_TRUE(in.surfaceAt(5.5, 1.5, 0.9, z));  // landing upstairs
+  ASSERT_TRUE(in.surfaceAt(5.5, 1.5, 0.9, &z));  // landing upstairs
   EXPECT_DOUBLE_EQ(1.0, z);
-  ASSERT_TRUE(in.surfaceAt(5.5, 1.5, 0.0, z));  // from below: the floor there
+  ASSERT_TRUE(in.surfaceAt(5.5, 1.5, 0.0, &z));  // from below: the floor there
   EXPECT_DOUBLE_EQ(0.0, z);
-  EXPECT_FALSE(in.surfaceAt(2.5, 2.5, 1.0, z));  // hole upstairs: a drop
+  EXPECT_FALSE(in.surfaceAt(2.5, 2.5, 1.0, &z));  // hole upstairs: a drop
 }
 
 TEST(InteriorTest, WalkUpAndDownTheStairs) {
@@ -230,17 +230,17 @@ TEST(InteriorTest, WalkUpAndDownTheStairs) {
   Camera cam(1.5, 1.5, 0.0);  // facing east, at the foot of the stairs
   double z = 0;
   for (int i = 0; i < 10; ++i) {
-    in.walk(cam, z, kWalkStep);
+    in.walk(&cam, &z, kWalkStep);
   }
   EXPECT_NEAR(1.0, z, 1e-9);
   EXPECT_EQ(1, in.levelAt(z));
   EXPECT_GT(cam.x(), 5.0);  // on the landing
   for (int i = 0; i < 10; ++i) {
-    in.walk(cam, z, -kWalkStep);
+    in.walk(&cam, &z, -kWalkStep);
   }
   EXPECT_NEAR(0.0, z, 1e-9);
   EXPECT_EQ(0, in.levelAt(z));
-  EXPECT_FALSE(in.walk(cam, z, -kWalkStep));  // backed into the west wall
+  EXPECT_FALSE(in.walk(&cam, &z, -kWalkStep));  // backed into the west wall
 }
 
 TEST(InteriorTest, HolesAndWallsBlockUpstairs) {
@@ -249,10 +249,10 @@ TEST(InteriorTest, HolesAndWallsBlockUpstairs) {
   Camera cam(5.5, 1.5, kPi * 0.5);  // on the landing facing south
   double z = 1.0;
   double nz = 0;
-  EXPECT_FALSE(in.canStand(2.5, 2.5, 1.0, nz));  // in the o hole
-  EXPECT_FALSE(in.canStand(4.1, 2.5, 1.0, nz));  // corner pokes over the hole
-  EXPECT_TRUE(in.canStand(4.5, 2.5, 1.0, nz));
-  in.walk(cam, z, 2.0);
+  EXPECT_FALSE(in.canStand(2.5, 2.5, 1.0, &nz));  // in the o hole
+  EXPECT_FALSE(in.canStand(4.1, 2.5, 1.0, &nz));  // corner pokes over the hole
+  EXPECT_TRUE(in.canStand(4.5, 2.5, 1.0, &nz));
+  in.walk(&cam, &z, 2.0);
   EXPECT_NEAR(2.75, cam.y(), 0.05);  // stopped short of the south wall
   EXPECT_NEAR(1.0, z, 1e-9);
 }
@@ -271,15 +271,15 @@ TEST(InteriorTest, PropsBlockOnlyTheirOwnFloor) {
   Interior in;
   std::ostringstream warn;
   ASSERT_TRUE(parseInterior(text, building('S', 2.0, "planks"), town, "p.txt",
-                            in, warn));
+                            &in, warn));
   ASSERT_EQ(2u, in.props().size());
   EXPECT_EQ(0, in.props()[0].level);
   EXPECT_EQ(1, in.props()[1].level);
   EXPECT_NE(nullptr, in.sprite("barrel"));
   EXPECT_EQ(nullptr, in.sprite("cactus"));
   double z = 0;
-  EXPECT_FALSE(in.canStand(1.5, 2.5, 0, z));
-  EXPECT_TRUE(in.canStand(5.5, 2.5, 1.0, z));
+  EXPECT_FALSE(in.canStand(1.5, 2.5, 0, &z));
+  EXPECT_TRUE(in.canStand(5.5, 2.5, 1.0, &z));
 }
 
 TEST(InteriorTest, WarnsAboutMistakes) {
@@ -315,11 +315,11 @@ TEST(InteriorTest, RejectsMissingDoorOrFloors) {
   std::ostringstream warn;
   EXPECT_FALSE(parseInterior("floor\n###\n#.#\n###\n",
                              building('S', 1.3, "planks"), WorldMap(),
-                             "bad.txt", in, warn));
+                             "bad.txt", &in, warn));
   EXPECT_NE(std::string::npos, warn.str().find("needs a door"));
   std::ostringstream none;
   EXPECT_FALSE(parseInterior("floor\nfloor\n", building('S', 1.3, "planks"),
-                             WorldMap(), "empty.txt", in, none));
+                             WorldMap(), "empty.txt", &in, none));
   EXPECT_NE(std::string::npos, none.str().find("no rows"));
   EXPECT_NE(std::string::npos, none.str().find("no floors"));
   EXPECT_EQ(0, Interior().levels());
@@ -327,7 +327,7 @@ TEST(InteriorTest, RejectsMissingDoorOrFloors) {
 
 TEST(InteriorTest, MineIsOneFloor) {
   WorldMap town;
-  parseTownMap("aaa\naaa\n...\n", town);
+  parseTownMap("aaa\naaa\n...\n", &town);
   BuildingDef b = building('S', 1.6, "mine");
   b.doorX = 1;
   b.doorY = 2;
@@ -339,12 +339,12 @@ TEST(InteriorTest, MineIsOneFloor) {
 TEST(InteriorTest, LoadsFilesAndFallsBack) {
   WorldMap town;
   std::ostringstream quiet;
-  parseTownMap("aab.c\naab.c\n.....\n", town);
+  parseTownMap("aab.c\naab.c\n.....\n", &town);
   parseBuildings(
       "a shed \"SHED\" 1.3 planks 1,1,1 2,2,2 0,2 S shed\n"
       "b broken \"BROKEN\" 1.3 planks 1,1,1 2,2,2 2,2 S broken\n"
       "c plain \"PLAIN\" 2.0 planks 1,1,1 2,2,2 4,2 S plain\n",
-      town, quiet);
+      &town, quiet);
   std::ostringstream warn;
   const std::map<std::string, Interior> all =
       loadInteriors(town, "test/data/interiors", warn);
@@ -366,6 +366,6 @@ TEST(InteriorTest, ShippedHotelLoads) {
   EXPECT_EQ(2, hotel.levels());
   EXPECT_EQ("hotel_room", hotel.room(1));
   StairStep step;
-  EXPECT_TRUE(hotel.stairs(2, 1, 0, step));
+  EXPECT_TRUE(hotel.stairs(2, 1, 0, &step));
   EXPECT_EQ(3, step.length);
 }

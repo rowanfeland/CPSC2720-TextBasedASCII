@@ -10,6 +10,6 @@ void TerminalScreen::write(const std::string& text) {
   std::fflush(stdout);
 }
 
-bool TerminalScreen::size(int& cols, int& rows) {
+bool TerminalScreen::size(int* cols, int* rows) {
   return RawTerminal::size(cols, rows);
 }

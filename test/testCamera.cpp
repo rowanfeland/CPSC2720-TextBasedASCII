@@ -21,7 +21,7 @@ WorldMap room() {
       "#...##...#\n"
       "#........#\n"
       "##########\n",
-      map);
+      &map);
   return map;
 }
 
@@ -83,7 +83,7 @@ TEST(CameraTest, NeverInsideWall) {
 TEST(CameraTest, RidingCannotPassProp) {
   WorldMap map = room();
   std::ostringstream warn;
-  parseProps("post 4.0 1.5 yes\n", map, warn);
+  parseProps("post 4.0 1.5 yes\n", &map, warn);
   Camera c(2.0, 1.5, 0.0);  // facing east, post 2 tiles ahead
   for (int i = 0; i < 4; ++i) {
     c.step(map, 1.0);  // riding-length steps
@@ -94,7 +94,7 @@ TEST(CameraTest, RidingCannotPassProp) {
 TEST(CameraTest, BoxEdgeTouchingPropBlocked) {
   WorldMap map = room();
   std::ostringstream warn;
-  parseProps("post 4.0 2.0 yes\n", map, warn);
+  parseProps("post 4.0 2.0 yes\n", &map, warn);
   // Box edge (not a corner) would overlap the post's circle.
   Camera c(3.0, 2.0, 0.0);
   for (int i = 0; i < 8; ++i) {

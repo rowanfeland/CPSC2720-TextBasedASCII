@@ -53,7 +53,7 @@ Interior build(const std::string& text, const std::string& style = "planks",
                const WorldMap& town = WorldMap()) {
   Interior in;
   std::ostringstream warn;
-  EXPECT_TRUE(parseInterior(text, shed(style), town, "t.txt", in, warn));
+  EXPECT_TRUE(parseInterior(text, shed(style), town, "t.txt", &in, warn));
   return in;
 }
 
@@ -70,7 +70,7 @@ TEST(InteriorRendererTest, WallsFloorAndCeilingAreDrawn) {
   InteriorView v(in, Camera(1.5, 3.5, 0.0));  // facing east down the room
   FrameBuffer fb(kW, kH);
   std::vector<double> depth;
-  renderInterior(v, fb, depth);
+  renderInterior(v, &fb, &depth);
   ASSERT_EQ(static_cast<std::size_t>(kW * kH), depth.size());
   // Far east wall across the middle, about 7.3 tiles away.
   EXPECT_NEAR(7.3, depthAt(depth, kW / 2, kH * 43 / 100), 0.3);
@@ -86,7 +86,7 @@ TEST(InteriorRendererTest, StairsRiseInFrontOfYou) {
   InteriorView v(in, Camera(1.5, 1.5, 0.0));
   FrameBuffer fb(kW, kH);
   std::vector<double> depth;
-  renderInterior(v, fb, depth);
+  renderInterior(v, &fb, &depth);
   // Just below the horizon the stairs come up to meet the view, much nearer
   // than the far wall would be.
   const int row = kH * 43 / 100 + 2;
@@ -100,7 +100,7 @@ TEST(InteriorRendererTest, LookDownThroughAHole) {
   v.eyeZ = 1.5;
   FrameBuffer fb(kW, kH);
   std::vector<double> depth;
-  renderInterior(v, fb, depth);
+  renderInterior(v, &fb, &depth);
   // Over the hole you see the floor below: farther than an upstairs floor
   // at the same screen row would be.
   // (Scan a few columns: some line up with a railing baluster.)
@@ -126,7 +126,7 @@ TEST(InteriorRendererTest, NoRailingAtTheTopOfTheStairs) {
   v.eyeZ = 1.5;
   FrameBuffer fb(kW, kH);
   std::vector<double> depth;
-  renderInterior(v, fb, depth);
+  renderInterior(v, &fb, &depth);
   bool edge = false;
   for (int y = 0; y < kH; ++y) {
     edge = edge || std::fabs(depthAt(depth, kW / 2, y) - 0.5) < 0.02;
@@ -138,7 +138,7 @@ TEST(InteriorRendererTest, TexturesDoorsWindowsAndNight) {
   WorldMap look;
   Sprite plain;
   std::string why;
-  ASSERT_TRUE(parseSprite("size 1 1\nA = 200 10 10\nA\n", plain, why));
+  ASSERT_TRUE(parseSprite("size 1 1\nA = 200 10 10\nA\n", &plain, &why));
   look.addTexture("floor", plain);
   look.addTexture("inside", plain);
   look.addTexture("ceiling", plain);
@@ -149,13 +149,13 @@ TEST(InteriorRendererTest, TexturesDoorsWindowsAndNight) {
   v.sky.light = 1.0;
   FrameBuffer day(kW, kH);
   std::vector<double> depth;
-  renderInterior(v, day, depth);
+  renderInterior(v, &day, &depth);
   EXPECT_NEAR(200, day.get(2, kH - 1).r, 10);  // textured floor (a little haze)
   EXPECT_LT(day.get(2, kH - 1).g, 40);
   v.night = true;
   v.smoothing = 2;
   FrameBuffer night(kW, kH);
-  renderInterior(v, night, depth);
+  renderInterior(v, &night, &depth);
   EXPECT_EQ(static_cast<std::size_t>(kW * kH), depth.size());
 }
 
@@ -163,7 +163,7 @@ TEST(InteriorRendererTest, PropsStandOnTheirFloor) {
   WorldMap town;
   Sprite barrel;
   std::string why;
-  ASSERT_TRUE(parseSprite("size 0.6 0.6\nB = 0 0 255\nB\n", barrel, why));
+  ASSERT_TRUE(parseSprite("size 0.6 0.6\nB = 0 0 255\nB\n", &barrel, &why));
   town.addSprite("barrel", barrel);
   std::string text = kHall;
   text += "prop barrel 3.5 3.5 yes\n";  // upstairs
@@ -173,7 +173,7 @@ TEST(InteriorRendererTest, PropsStandOnTheirFloor) {
   v.sky.light = 1.0;
   FrameBuffer fb(kW, kH);
   std::vector<double> depth;
-  renderInterior(v, fb, depth);
+  renderInterior(v, &fb, &depth);
   bool blue = false;
   for (int y = 0; y < kH; ++y) {
     blue = blue || fb.get(kW / 2, y).b > 200;
@@ -186,17 +186,17 @@ TEST(InteriorRendererTest, MineWellAndEmpty) {
   InteriorView v(mine, Camera(1.5, 1.5, 0.0));
   FrameBuffer fb(kW, kH);
   std::vector<double> depth;
-  renderInterior(v, fb, depth);
+  renderInterior(v, &fb, &depth);
   EXPECT_LT(depthAt(depth, kW / 2, kH / 2), 2.0);
   const Interior well = build("####\n#..#\n#D##\n", "well");
   InteriorView w(well, Camera(1.5, 1.5, 0.0));
-  renderInterior(w, fb, depth);
+  renderInterior(w, &fb, &depth);
   const Interior none;
   InteriorView e(none, Camera(1.5, 1.5, 0.0));
-  renderInterior(e, fb, depth);
+  renderInterior(e, &fb, &depth);
   EXPECT_TRUE(fb.get(0, 0) == e.sky.horizon);
   FrameBuffer empty(0, 0);
-  renderInterior(e, empty, depth);
+  renderInterior(e, &empty, &depth);
   EXPECT_TRUE(depth.empty());
 }
 
@@ -209,7 +209,7 @@ TEST(InteriorRendererTest, WallTopSeenThroughAHole) {
   v.eyeZ = 1.5;
   FrameBuffer fb(kW, kH);
   std::vector<double> depth;
-  renderInterior(v, fb, depth);
+  renderInterior(v, &fb, &depth);
   bool top = false;
   for (int y = kH / 2; y < kH; ++y) {
     const double d = depthAt(depth, kW / 2, y);
@@ -223,12 +223,12 @@ TEST(InteriorRendererTest, TallPixelsMatchSquarePixels) {
   InteriorView square(in, Camera(1.5, 3.5, 0.0));
   FrameBuffer a(kW, kH);
   std::vector<double> depthA;
-  renderInterior(square, a, depthA);
+  renderInterior(square, &a, &depthA);
   InteriorView tall = square;
   tall.pixelAspect = 2.0;
   FrameBuffer b(kW * 2, kH);
   std::vector<double> depthB;
-  renderInterior(tall, b, depthB);
+  renderInterior(tall, &b, &depthB);
   int same = 0;
   for (int y = 0; y < kH; ++y) {
     for (int x = 0; x < kW; ++x) {

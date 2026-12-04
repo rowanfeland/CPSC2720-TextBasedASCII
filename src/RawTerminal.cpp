@@ -85,13 +85,13 @@ bool RawTerminal::takeResize() {
   return true;
 }
 
-bool RawTerminal::size(int& cols, int& rows) {
+bool RawTerminal::size(int* cols, int* rows) {
   winsize ws;
   if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) != 0 || ws.ws_col == 0) {
     return false;
   }
-  cols = ws.ws_col;
-  rows = ws.ws_row;
+  *cols = ws.ws_col;
+  *rows = ws.ws_row;
   return true;
 }
 

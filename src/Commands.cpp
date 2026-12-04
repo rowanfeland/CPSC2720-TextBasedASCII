@@ -6,22 +6,22 @@
 #include "CommandRegistry.hpp"
 #include "Room.hpp"
 
-std::string GoCommand::execute(const ParsedCommand& cmd, Player& player,
-                               GameState& state) {
+std::string GoCommand::execute(const ParsedCommand& cmd, Player* player,
+                               GameState* state) {
   (void)state;
   if (cmd.noun.empty()) {
     return "Go where?";
   }
-  const Room* here = player.getCurrentRoom();
+  const Room* here = player->getCurrentRoom();
   Room* next = here->getExit(cmd.noun);
   if (next == nullptr) {
     return here->noExitMessage(cmd.noun);
   }
   std::string why;
-  if (!next->canEnter(why)) {
+  if (!next->canEnter(&why)) {
     return why;
   }
-  player.moveTo(next);
+  player->moveTo(next);
   return "";
 }
 
@@ -32,8 +32,8 @@ std::string GoCommand::getHelp() const {
 HelpCommand::HelpCommand(const CommandRegistry& registry)
     : registry_(registry) {}
 
-std::string HelpCommand::execute(const ParsedCommand& cmd, Player& player,
-                                 GameState& state) {
+std::string HelpCommand::execute(const ParsedCommand& cmd, Player* player,
+                                 GameState* state) {
   (void)cmd;
   (void)player;
   (void)state;
@@ -42,11 +42,11 @@ std::string HelpCommand::execute(const ParsedCommand& cmd, Player& player,
 
 std::string HelpCommand::getHelp() const { return "help  (list all commands)"; }
 
-std::string QuitCommand::execute(const ParsedCommand& cmd, Player& player,
-                                 GameState& state) {
+std::string QuitCommand::execute(const ParsedCommand& cmd, Player* player,
+                                 GameState* state) {
   (void)cmd;
   (void)player;
-  state.requestQuit();
+  state->requestQuit();
   return "You turn your horse around.";
 }
 

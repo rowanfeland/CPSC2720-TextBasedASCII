@@ -27,14 +27,14 @@ const int kMinRoom = 6;  // smallest box, walls included
 
 int clampInt(int v, int lo, int hi) { return std::max(lo, std::min(v, hi)); }
 
-bool readText(const std::string& path, std::string& out) {
+bool readText(const std::string& path, std::string* out) {
   std::ifstream in(path.c_str(), std::ios::binary);
   if (!in) {
     return false;
   }
   std::ostringstream buffer;
   buffer << in.rdbuf();
-  out = buffer.str();
+  *out = buffer.str();
   return true;
 }
 
@@ -80,21 +80,21 @@ std::vector<FloorText> splitFloors(const std::string& text) {
   return floors;
 }
 
-bool stairChar(char c, int& dx, int& dy) {
-  dx = 0;
-  dy = 0;
+bool stairChar(char c, int* dx, int* dy) {
+  *dx = 0;
+  *dy = 0;
   switch (c) {
     case '^':
-      dy = -1;
+      *dy = -1;
       return true;
     case 'v':
-      dy = 1;
+      *dy = 1;
       return true;
     case '>':
-      dx = 1;
+      *dx = 1;
       return true;
     case '<':
-      dx = -1;
+      *dx = -1;
       return true;
     default:
       return false;
@@ -179,25 +179,25 @@ Cell Interior::cell(int x, int y, int level) const {
   return cells_[index(x, y, level)];
 }
 
-bool Interior::stairs(int x, int y, int level, StairStep& out) const {
+bool Interior::stairs(int x, int y, int level, StairStep* out) const {
   if (cell(x, y, level) != Cell::Stairs) {
     return false;
   }
-  out = stairs_.at(index(x, y, level));
+  *out = stairs_.at(index(x, y, level));
   return true;
 }
 
 double Interior::stairsHeight(int x, int y, int level, double px,
                               double py) const {
   StairStep s;
-  if (!stairs(x, y, level, s)) {
+  if (!stairs(x, y, level, &s)) {
     return level * kRoomHeight;
   }
   const double along = (px * s.dx + py * s.dy - s.lowEdge) / s.length;
   return (level + std::max(0.0, std::min(1.0, along))) * kRoomHeight;
 }
 
-bool Interior::surfaceAt(double x, double y, double z, double& out) const {
+bool Interior::surfaceAt(double x, double y, double z, double* out) const {
   const int cx = static_cast<int>(std::floor(x));
   const int cy = static_cast<int>(std::floor(y));
   bool found = false;
@@ -220,20 +220,20 @@ bool Interior::surfaceAt(double x, double y, double z, double& out) const {
   if (!found || best < z - kStepHeight - 1e-9) {
     return false;
   }
-  out = best;
+  *out = best;
   return true;
 }
 
-bool Interior::canStand(double x, double y, double z, double& newZ) const {
+bool Interior::canStand(double x, double y, double z, double* newZ) const {
   double centre = 0;
-  if (!surfaceAt(x, y, z, centre)) {
+  if (!surfaceAt(x, y, z, &centre)) {
     return false;
   }
   const double cx[] = {-kRadius, kRadius, -kRadius, kRadius};
   const double cy[] = {-kRadius, -kRadius, kRadius, kRadius};
   for (int k = 0; k < 4; ++k) {
     double h = 0;
-    if (!surfaceAt(x + cx[k], y + cy[k], centre, h)) {
+    if (!surfaceAt(x + cx[k], y + cy[k], centre, &h)) {
       return false;
     }
   }
@@ -249,32 +249,32 @@ bool Interior::canStand(double x, double y, double z, double& newZ) const {
       return false;
     }
   }
-  newZ = centre;
+  *newZ = centre;
   return true;
 }
 
-bool Interior::walk(Camera& cam, double& z, double distance) const {
-  const double startX = cam.x();
-  const double startY = cam.y();
+bool Interior::walk(Camera* cam, double* z, double distance) const {
+  const double startX = cam->x();
+  const double startY = cam->y();
   double x = startX;
   double y = startY;
   const int pieces =
       std::max(1, static_cast<int>(std::ceil(std::fabs(distance) / kSubStep)));
   const double piece = distance / pieces;
   for (int i = 0; i < pieces; ++i) {
-    double nz = z;
-    const double nx = x + cam.dirX() * piece;
-    if (canStand(nx, y, z, nz)) {
+    double nz = *z;
+    const double nx = x + cam->dirX() * piece;
+    if (canStand(nx, y, *z, &nz)) {
       x = nx;
-      z = nz;
+      *z = nz;
     }
-    const double ny = y + cam.dirY() * piece;
-    if (canStand(x, ny, z, nz)) {
+    const double ny = y + cam->dirY() * piece;
+    if (canStand(x, ny, *z, &nz)) {
       y = ny;
-      z = nz;
+      *z = nz;
     }
   }
-  cam.setPosition(x, y);
+  cam->setPosition(x, y);
   return std::hypot(x - startX, y - startY) > kMinMove;
 }
 
@@ -358,7 +358,7 @@ void Interior::build(const BuildingDef& b,
                     "here.\n";
           }
           out = l == 0 ? Cell::Door : Cell::Wall;
-        } else if (stairChar(c, step.dx, step.dy)) {
+        } else if (stairChar(c, &step.dx, &step.dy)) {
           if (l + 1 >= levels_) {
             warn << name << " floor " << (l + 1)
                  << ": stairs on the top floor have nowhere to go; they are "
@@ -390,7 +390,7 @@ void Interior::measureStairs(std::ostream& warn, const std::string& name) {
         StairStep& s = stairs_[index(x, y, l)];
         const auto sameRun = [&](int k) {
           StairStep o;
-          return stairs(x + k * s.dx, y + k * s.dy, l, o) && o.dx == s.dx &&
+          return stairs(x + k * s.dx, y + k * s.dy, l, &o) && o.dx == s.dx &&
                  o.dy == s.dy;
         };
         int back = 0;
@@ -473,7 +473,7 @@ std::string defaultInteriorText(const BuildingDef& b, const Rect& footprint) {
 }
 
 bool parseInterior(const std::string& text, const BuildingDef& b,
-                   const WorldMap& town, const std::string& name, Interior& out,
+                   const WorldMap& town, const std::string& name, Interior* out,
                    std::ostream& warn) {
   const std::vector<FloorText> floors = splitFloors(text);
   std::vector<std::vector<std::string> > grids;
@@ -497,7 +497,7 @@ bool parseInterior(const std::string& text, const BuildingDef& b,
   for (std::vector<std::string>::size_type l = 0; l < props.size(); ++l) {
     WorldMap scratch;
     std::ostringstream propWarnings;
-    parseProps(props[l], scratch, propWarnings);
+    parseProps(props[l], &scratch, propWarnings);
     if (!propWarnings.str().empty()) {
       warn << name << " floor " << (l + 1)
            << ": a prop line was skipped (expected prop sprite x y yes|no).\n";
@@ -516,14 +516,15 @@ bool parseInterior(const std::string& text, const BuildingDef& b,
       }
       for (int k = 0; k < 4; ++k) {
         double z = 0;
-        if (result.canStand(x + dx[k] + 0.5, y + dy[k] + 0.5, 0, z) && z == 0) {
+        if (result.canStand(x + dx[k] + 0.5, y + dy[k] + 0.5, 0, &z) &&
+            z == 0) {
           double angle = std::atan2(static_cast<double>(dy[k]),
                                     static_cast<double>(dx[k]));
           if (angle < 0) {
             angle += kTwoPi;
           }
           result.setEntry(Point2(x + dx[k] + 0.5, y + dy[k] + 0.5), angle);
-          out = result;
+          *out = result;
           return true;
         }
       }
@@ -538,7 +539,7 @@ Interior defaultInterior(const BuildingDef& b, const WorldMap& town) {
   Interior out;
   std::ostringstream ignored;
   parseInterior(defaultInteriorText(b, town.footprint(b.letter)), b, town, b.id,
-                out, ignored);
+                &out, ignored);
   return out;
 }
 
@@ -552,8 +553,8 @@ std::map<std::string, Interior> loadInteriors(const WorldMap& town,
     const std::string path = dir + "/" + b.id + ".txt";
     std::string text;
     Interior inside;
-    if (!readText(path, text) ||
-        !parseInterior(text, b, town, path, inside, warn)) {
+    if (!readText(path, &text) ||
+        !parseInterior(text, b, town, path, &inside, warn)) {
       inside = defaultInterior(b, town);
     }
     all[b.id] = inside;

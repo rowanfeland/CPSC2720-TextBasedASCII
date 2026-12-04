@@ -15,21 +15,21 @@
 
 namespace {
 
-Room* addStandard(World& w, const std::string& id, const std::string& name,
+Room* addStandard(World* w, const std::string& id, const std::string& name,
                   const std::string& desc, SceneKind kind) {
-  return w.addRoom(
+  return w->addRoom(
       std::unique_ptr<Room>(new StandardRoom(id, name, desc, kind)));
 }
 
-Room* addDark(World& w, const std::string& id, const std::string& name,
+Room* addDark(World* w, const std::string& id, const std::string& name,
               const std::string& desc, SceneKind kind) {
-  return w.addRoom(std::unique_ptr<Room>(new DarkRoom(id, name, desc, kind)));
+  return w->addRoom(std::unique_ptr<Room>(new DarkRoom(id, name, desc, kind)));
 }
 
-Room* addHazard(World& w, const std::string& id, const std::string& name,
+Room* addHazard(World* w, const std::string& id, const std::string& name,
                 const std::string& desc, SceneKind kind,
                 const std::string& unease) {
-  return w.addRoom(
+  return w->addRoom(
       std::unique_ptr<Room>(new HazardRoom(id, name, desc, kind, unease)));
 }
 
@@ -38,7 +38,7 @@ Room* addHazard(World& w, const std::string& id, const std::string& name,
 std::unique_ptr<World> WorldBuilder::build() {
   std::unique_ptr<World> w(new World());
 
-  Room* street = addStandard(*w, "main_street", "Main Street",
+  Room* street = addStandard(w.get(), "main_street", "Main Street",
                              "Main Street runs east to west past false fronts. "
                              "Dust hangs in the still air.",
                              SceneKind::Outdoor);
@@ -48,40 +48,40 @@ std::unique_ptr<World> WorldBuilder::build() {
       SceneKind::Outdoor, "east",
       "The road east shimmers. You're not ready to leave yet.")));
   Room* graves = addHazard(
-      *w, "graveyard", "Graveyard",
+      w.get(), "graveyard", "Graveyard",
       "Wooden crosses lean in the dry grass. Some of the graves are fresh.",
       SceneKind::Outdoor,
       "The grass over the newest grave is already grown over.");
   Room* lake = addHazard(
-      *w, "soda_lake", "Soda Lake",
+      w.get(), "soda_lake", "Soda Lake",
       "A flat white expanse of dried lake. Your boots crunch on salt.",
       SceneKind::Outdoor, "The horizon out here has no edge.");
   Room* line = addHazard(
-      *w, "the_line", "The Line",
+      w.get(), "the_line", "The Line",
       "Past this point there is no sand, no sky, only a flat white.",
       SceneKind::Outdoor, "You can't make out the ground beyond your boots.");
 
-  Room* lobby = addStandard(*w, "hotel_lobby", "Hotel Lobby",
+  Room* lobby = addStandard(w.get(), "hotel_lobby", "Hotel Lobby",
                             "A small lobby with a dusty desk and a bell. "
                             "Stairs climb up, and a door leads down.",
                             SceneKind::Indoor);
   Room* hotelRoom = addStandard(
-      *w, "hotel_room", "Hotel Room",
+      w.get(), "hotel_room", "Hotel Room",
       "A narrow room with an iron bed. The window looks out over Main Street.",
       SceneKind::Indoor);
   Room* cellar =
-      addDark(*w, "hotel_cellar", "Hotel Cellar",
+      addDark(w.get(), "hotel_cellar", "Hotel Cellar",
               "A cold cellar of stacked crates. Your footsteps echo.",
               SceneKind::Indoor);
-  Room* saloon = addStandard(*w, "saloon", "Saloon",
+  Room* saloon = addStandard(w.get(), "saloon", "Saloon",
                              "A long bar, a piano, and tables scarred by old "
                              "fights. Lanterns sway overhead.",
                              SceneKind::Indoor);
-  Room* gunsmith = addStandard(*w, "gunsmith", "Gunsmith",
+  Room* gunsmith = addStandard(w.get(), "gunsmith", "Gunsmith",
                                "Rifles on the wall, a glass case of "
                                "cartridges, and the smell of gun oil.",
                                SceneKind::Indoor);
-  Room* sheriff = addStandard(*w, "sheriffs_office", "Sheriff's Office",
+  Room* sheriff = addStandard(w.get(), "sheriffs_office", "Sheriff's Office",
                               "A desk, a cell, and a wanted board. A door at "
                               "the back is marked EVIDENCE.",
                               SceneKind::Indoor);
@@ -92,26 +92,26 @@ std::unique_ptr<World> WorldBuilder::build() {
   evidence->unlock("iron_key");  // Open until the iron-key puzzle phase.
   w->addRoom(std::unique_ptr<Room>(evidence));
   Room* stable = addStandard(
-      *w, "stable", "Stable",
+      w.get(), "stable", "Stable",
       "Straw on the floor, harness on the pegs, and the smell of horses.",
       SceneKind::Indoor);
   Room* store = addStandard(
-      *w, "general_store", "General Store",
+      w.get(), "general_store", "General Store",
       "Shelves of tins and cloth. A ledger lies open on the counter.",
       SceneKind::Indoor);
   Room* church = addStandard(
-      *w, "church", "Church",
+      w.get(), "church", "Church",
       "Plain pews face the back wall. A hymn board lists the days left.",
       SceneKind::Indoor);
   Room* telegraph = addStandard(
-      *w, "telegraph_office", "Telegraph Office",
+      w.get(), "telegraph_office", "Telegraph Office",
       "A telegraph key chatters on the desk, sending nothing you can read.",
       SceneKind::Indoor);
   Room* mine = addDark(
-      *w, "old_mine", "Old Mine",
+      w.get(), "old_mine", "Old Mine",
       "A timber-framed shaft leads into the hill. The air tastes of iron.",
       SceneKind::Indoor);
-  Room* well = addDark(*w, "dry_well", "Dry Well",
+  Room* well = addDark(w.get(), "dry_well", "Dry Well",
                        "A stone well with no water, its rim worn smooth. "
                        "Something glints far below.",
                        SceneKind::Outdoor);
