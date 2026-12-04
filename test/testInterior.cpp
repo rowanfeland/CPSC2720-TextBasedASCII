@@ -13,6 +13,18 @@
 #include "WorldFiles.hpp"
 #include "WorldMap.hpp"
 
+static const char kStairs[] =
+    "floor\n"
+    "#######\n"
+    "#.>>>.#\n"
+    "#.....#\n"
+    "###D###\n"
+    "floor upstairs\n"
+    "#######\n"
+    "#.....#\n"
+    "#.oo..#\n"
+    "#######\n";
+
 namespace {
 
 const double kPi = 3.14159265358979323846;
@@ -57,17 +69,6 @@ Interior parsed(const std::string& text, std::ostream& warn,
 }
 
 // Stairs climbing east over three tiles, from x 2 to x 5.
-const char kStairs[] =
-    "floor\n"
-    "#######\n"
-    "#.>>>.#\n"
-    "#.....#\n"
-    "###D###\n"
-    "floor upstairs\n"
-    "#######\n"
-    "#.....#\n"
-    "#.oo..#\n"
-    "#######\n";
 
 }  // namespace
 

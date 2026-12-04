@@ -6,9 +6,12 @@
 #include "WorldFiles.hpp"
 #include "WorldMap.hpp"
 
-namespace {
+static const char kBuildings[] =
+    "# comment line\n"
+    "\n"
+    "a shed \"OLD SHED\" 1.5 planks 10,20,30 40,50,60 3,3 S shed_room\n";
 
-const char kMap[] =
+static const char kMap[] =
     "#######\n"
     "#..aa.#\n"
     "#..aa.#\n"
@@ -16,10 +19,7 @@ const char kMap[] =
     "#,~F_.#\n"
     "#######\n";
 
-const char kBuildings[] =
-    "# comment line\n"
-    "\n"
-    "a shed \"OLD SHED\" 1.5 planks 10,20,30 40,50,60 3,3 S shed_room\n";
+namespace {
 
 WorldMap smallWorld() {
   WorldMap map;

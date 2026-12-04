@@ -1,13 +1,14 @@
 #include "GameClock.hpp"
 
+#include <cstdint>
 #include <cstdio>
 #include <string>
 
 namespace {
 
-const long kMinutesPerDay = 24 * 60;
+const int64_t kMinutesPerDay = 24 * 60;
 
-long wrapDay(long m) {
+int64_t wrapDay(int64_t m) {
   return ((m % kMinutesPerDay) + kMinutesPerDay) % kMinutesPerDay;
 }
 
@@ -31,7 +32,7 @@ int GameClock::advance(int minutes) {
   if (minutes <= 0) {
     return 0;
   }
-  long next = total_ + minutes;
+  int64_t next = total_ + minutes;
   if (limit_ >= 0 && next > limit_) {
     next = limit_;
   }

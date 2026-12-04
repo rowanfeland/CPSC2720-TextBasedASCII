@@ -5,6 +5,8 @@
 #ifndef WALLTEXTURES_HPP_INCLUDED
 #define WALLTEXTURES_HPP_INCLUDED
 
+#include <string>
+
 #include "Rgb.hpp"
 #include "Sprite.hpp"
 #include "WorldMap.hpp"

@@ -15,20 +15,21 @@
 #include "WorldFiles.hpp"
 #include "WorldMap.hpp"
 
-namespace {
-
-const double kTwoPi = 6.283185307179586;
-const double kRadius = 0.2;    // half-width of the space you take up
-const double kSubStep = 0.25;  // longest move checked at once
-const double kMinMove = 1e-6;
-const double kLevelSlack =
-    0.05;                // standing this close below a floor counts as on it
+// Standing this close below a floor counts as on it.
+static const double kLevelSlack = 0.05;
 const int kMinRoom = 6;  // smallest box, walls included
 
 int clampInt(int v, int lo, int hi) { return std::max(lo, std::min(v, hi)); }
 
 bool readText(const std::string& path, std::string& out) {
   std::ifstream in(path.c_str(), std::ios::binary);
+
+  namespace {
+
+  const double kTwoPi = 6.283185307179586;
+  const double kRadius = 0.2;    // half-width of the space you take up
+  const double kSubStep = 0.25;  // longest move checked at once
+  const double kMinMove = 1e-6;
   if (!in) {
     return false;
   }
@@ -36,123 +37,123 @@ bool readText(const std::string& path, std::string& out) {
   buffer << in.rdbuf();
   out = buffer.str();
   return true;
-}
+  }  // namespace
 
-/** One floor as written in the file. */
-struct FloorText {
-  std::vector<std::string> rows;
-  std::string props;
-  std::string room;
-};
+  /** One floor as written in the file. */
+  struct FloorText {
+    std::vector<std::string> rows;
+    std::string props;
+    std::string room;
+  };
 
-bool isComment(const std::string& line) {
-  return line == "#" || line.compare(0, 2, "# ") == 0;
-}
+  bool isComment(const std::string& line) {
+    return line == "#" || line.compare(0, 2, "# ") == 0;
+  }
 
-std::vector<FloorText> splitFloors(const std::string& text) {
-  std::vector<FloorText> floors;
-  std::istringstream in(text);
-  std::string line;
-  while (std::getline(in, line)) {
-    if (!line.empty() && line[line.size() - 1] == '\r') {
-      line.erase(line.size() - 1);
+  std::vector<FloorText> splitFloors(const std::string& text) {
+    std::vector<FloorText> floors;
+    std::istringstream in(text);
+    std::string line;
+    while (std::getline(in, line)) {
+      if (!line.empty() && line[line.size() - 1] == '\r') {
+        line.erase(line.size() - 1);
+      }
+      const std::string::size_type first = line.find_first_not_of(" \t");
+      if (first == std::string::npos || isComment(line)) {
+        continue;
+      }
+      const std::string trimmed = line.substr(first);
+      if (trimmed == "floor" || trimmed.compare(0, 6, "floor ") == 0) {
+        floors.push_back(FloorText());
+        std::istringstream words(trimmed.substr(5));
+        words >> floors.back().room;
+        continue;
+      }
+      if (floors.empty()) {
+        floors.push_back(FloorText());  // rows before any "floor" line
+      }
+      if (trimmed.compare(0, 5, "prop ") == 0) {
+        floors.back().props += trimmed.substr(5) + "\n";
+      } else {
+        floors.back().rows.push_back(trimmed);
+      }
     }
-    const std::string::size_type first = line.find_first_not_of(" \t");
-    if (first == std::string::npos || isComment(line)) {
-      continue;
+    return floors;
+  }
+
+  bool stairChar(char c, int& dx, int& dy) {
+    dx = 0;
+    dy = 0;
+    switch (c) {
+      case '^':
+        dy = -1;
+        return true;
+      case 'v':
+        dy = 1;
+        return true;
+      case '>':
+        dx = 1;
+        return true;
+      case '<':
+        dx = -1;
+        return true;
+      default:
+        return false;
     }
-    const std::string trimmed = line.substr(first);
-    if (trimmed == "floor" || trimmed.compare(0, 6, "floor ") == 0) {
-      floors.push_back(FloorText());
-      std::istringstream words(trimmed.substr(5));
-      words >> floors.back().room;
-      continue;
+  }
+
+  /** Turns a stairs character for a grid rotated so local south faces `facing`.
+   */
+  char turnStairs(char c, char facing) {
+    const std::string from = "^>v<";  // clockwise order
+    const std::string::size_type at = from.find(c);
+    if (at == std::string::npos) {
+      return c;
     }
-    if (floors.empty()) {
-      floors.push_back(FloorText());  // rows before any "floor" line
+    int turns = 0;  // quarter turns clockwise
+    switch (facing) {
+      case 'W':
+        turns = 1;
+        break;
+      case 'N':
+        turns = 2;
+        break;
+      case 'E':
+        turns = 3;
+        break;
+      default:
+        break;
     }
-    if (trimmed.compare(0, 5, "prop ") == 0) {
-      floors.back().props += trimmed.substr(5) + "\n";
+    return from[(at + turns) % 4];
+  }
+
+  /** Rotates a local grid (front wall at the bottom) to face the real way. */
+  std::vector<std::string> turnGrid(const std::vector<std::string>& local,
+                                    char facing) {
+    const int w = static_cast<int>(local[0].size());
+    const int h = static_cast<int>(local.size());
+    std::vector<std::string> out;
+    if (facing == 'N') {
+      out.assign(h, std::string(w, '#'));
+      for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+          out[h - 1 - y][w - 1 - x] = turnStairs(local[y][x], facing);
+        }
+      }
+    } else if (facing == 'E' || facing == 'W') {
+      out.assign(w, std::string(h, '#'));
+      for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+          const int wx = facing == 'E' ? y : h - 1 - y;
+          const int wy = facing == 'E' ? w - 1 - x : x;
+          out[wy][wx] = turnStairs(local[y][x], facing);
+        }
+      }
     } else {
-      floors.back().rows.push_back(trimmed);
+      out = local;
     }
+    return out;
   }
-  return floors;
-}
-
-bool stairChar(char c, int& dx, int& dy) {
-  dx = 0;
-  dy = 0;
-  switch (c) {
-    case '^':
-      dy = -1;
-      return true;
-    case 'v':
-      dy = 1;
-      return true;
-    case '>':
-      dx = 1;
-      return true;
-    case '<':
-      dx = -1;
-      return true;
-    default:
-      return false;
-  }
-}
-
-/** Turns a stairs character for a grid rotated so local south faces `facing`.
- */
-char turnStairs(char c, char facing) {
-  const std::string from = "^>v<";  // clockwise order
-  const std::string::size_type at = from.find(c);
-  if (at == std::string::npos) {
-    return c;
-  }
-  int turns = 0;  // quarter turns clockwise
-  switch (facing) {
-    case 'W':
-      turns = 1;
-      break;
-    case 'N':
-      turns = 2;
-      break;
-    case 'E':
-      turns = 3;
-      break;
-    default:
-      break;
-  }
-  return from[(at + turns) % 4];
-}
-
-/** Rotates a local grid (front wall at the bottom) to face the real way. */
-std::vector<std::string> turnGrid(const std::vector<std::string>& local,
-                                  char facing) {
-  const int w = static_cast<int>(local[0].size());
-  const int h = static_cast<int>(local.size());
-  std::vector<std::string> out;
-  if (facing == 'N') {
-    out.assign(h, std::string(w, '#'));
-    for (int y = 0; y < h; ++y) {
-      for (int x = 0; x < w; ++x) {
-        out[h - 1 - y][w - 1 - x] = turnStairs(local[y][x], facing);
-      }
-    }
-  } else if (facing == 'E' || facing == 'W') {
-    out.assign(w, std::string(h, '#'));
-    for (int y = 0; y < h; ++y) {
-      for (int x = 0; x < w; ++x) {
-        const int wx = facing == 'E' ? y : h - 1 - y;
-        const int wy = facing == 'E' ? w - 1 - x : x;
-        out[wy][wx] = turnStairs(local[y][x], facing);
-      }
-    }
-  } else {
-    out = local;
-  }
-  return out;
-}
 
 }  // namespace
 

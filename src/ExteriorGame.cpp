@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <map>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -19,10 +20,16 @@
 #include "TerminalPainter.hpp"
 #include "TextUtil.hpp"
 
-namespace {
+static const char kHelp[] =
+    "Arrow keys walk and turn. Type a command, then press Enter.\n"
+    "Commands: look, look <thing>, mount, dismount, wait, take, drop, "
+    "inventory, help, quit";
+
+static namespace {
 
 const double kPi = 3.14159265358979323846;
 const char kTooSmall[] = "Make the terminal bigger (80 x 24 or more).";
+
 const char kLate[] = "It's 4 a.m. You should get some sleep.";
 const char kInsideHelp[] =
     "Arrow keys walk, up and down stairs too. Walk into the door to leave.\n"
@@ -33,10 +40,6 @@ const Rgb kIndoorGloom(26, 19, 14);
 const double kLampLight = 0.45;  // below this outdoor light it is night
 const int kSmoothSamples = 2;    // smooth_edges: 2 x 2 samples per pixel
 const double kQuadAspect = 2.0;  // quadrant pixels are twice as tall as wide
-const char kHelp[] =
-    "Arrow keys walk and turn. Type a command, then press Enter.\n"
-    "Commands: look, look <thing>, mount, dismount, wait, take, drop, "
-    "inventory, help, quit";
 
 std::string upper(const std::string& s) {
   std::string out = s;

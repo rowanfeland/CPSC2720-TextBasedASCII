@@ -15,6 +15,20 @@
 #include "WorldFiles.hpp"
 #include "WorldMap.hpp"
 
+static const char kHall[] =
+    "floor\n"
+    "##########\n"
+    "#..>>>...#\n"
+    "#........#\n"
+    "#........#\n"
+    "####D#####\n"
+    "floor\n"
+    "##########\n"
+    "#........#\n"
+    "#.....oo.#\n"
+    "#.....oo.#\n"
+    "##########\n";
+
 namespace {
 
 const double kPi = 3.14159265358979323846;
@@ -44,19 +58,6 @@ Interior build(const std::string& text, const std::string& style = "planks",
 }
 
 // A long room with stairs climbing east, a landing, and a hole upstairs.
-const char kHall[] =
-    "floor\n"
-    "##########\n"
-    "#..>>>...#\n"
-    "#........#\n"
-    "#........#\n"
-    "####D#####\n"
-    "floor\n"
-    "##########\n"
-    "#........#\n"
-    "#.....oo.#\n"
-    "#.....oo.#\n"
-    "##########\n";
 
 double depthAt(const std::vector<double>& depth, int x, int y) {
   return depth[static_cast<std::size_t>(y) * kW + x];

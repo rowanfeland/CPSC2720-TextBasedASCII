@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <map>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -463,10 +464,7 @@ TEST(ExteriorGameTest, LongInputIsCapped) {
   EXPECT_LE(g->inputLine().size(), 60u);
 }
 
-namespace {
-
-// Stairs straight ahead of the door, climbing north over two tiles.
-const char kTwoFloors[] =
+static const char kTwoFloors[] =
     "floor\n"
     "#####\n"
     "#...#\n"
@@ -481,6 +479,10 @@ const char kTwoFloors[] =
     "#...#\n"
     "#...#\n"
     "#####\n";
+
+namespace {
+
+// Stairs straight ahead of the door, climbing north over two tiles.
 
 /** A tiny town with one two-storey hotel whose door is where you start. */
 struct HotelHarness {

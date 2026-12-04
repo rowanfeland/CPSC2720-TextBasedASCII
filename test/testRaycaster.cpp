@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <sstream>
+#include <string>
 #include <vector>
 
 #include "Camera.hpp"

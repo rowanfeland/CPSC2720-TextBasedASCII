@@ -2,6 +2,7 @@
 
 #include <sstream>
 #include <string>
+#include <vector>
 
 #include "WallTextures.hpp"
 #include "WorldFiles.hpp"

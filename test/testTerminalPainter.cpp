@@ -8,7 +8,7 @@
 
 namespace {
 
-const std::string kHalfBlock = "\xE2\x96\x80";
+const char kHalfBlock[] = "\xE2\x96\x80";
 
 int count(const std::string& s, const std::string& what) {
   int n = 0;

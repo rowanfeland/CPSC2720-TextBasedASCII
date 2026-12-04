@@ -17,14 +17,14 @@
 #include "WallTextures.hpp"
 #include "WorldMap.hpp"
 
-namespace {
-
-const char kDefaultMap[] =
+static const char kDefaultMap[] =
     "############\n"
     "#..........#\n"
     "#===@======#\n"
     "#..........#\n"
     "############\n";
+
+namespace {
 
 std::vector<std::string> splitLines(const std::string& text) {
   std::vector<std::string> lines;

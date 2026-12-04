@@ -4,12 +4,13 @@
 #include <cstdio>
 #include <string>
 
+static const int kBayer[4][4] = {
+    {0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+
 namespace {
 
 const char kRamp[] = " .:-=+*#%@";
 const int kRampLevels = 9;
-const int kBayer[4][4] = {
-    {0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
 
 /** Stable pseudo-random value for a cell. */
 unsigned cellHash(int x, int y) {

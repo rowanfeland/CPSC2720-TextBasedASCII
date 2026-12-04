@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <string>
+#include <utility>
 
 #include "Command.hpp"
 #include "CommandRegistry.hpp"
