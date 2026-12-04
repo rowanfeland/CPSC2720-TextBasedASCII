@@ -20,21 +20,20 @@
 #include "TerminalPainter.hpp"
 #include "TextUtil.hpp"
 
+static const char kInsideHelp[] =
+    "Arrow keys walk, up and down stairs too. Walk into the door to leave.\n"
+    "Commands: look, look <thing>, take, drop, inventory, wait, leave, help, "
+    "quit";
 static const char kHelp[] =
     "Arrow keys walk and turn. Type a command, then press Enter.\n"
     "Commands: look, look <thing>, mount, dismount, wait, take, drop, "
     "inventory, help, quit";
 
-static namespace {
+namespace {
 
 const double kPi = 3.14159265358979323846;
 const char kTooSmall[] = "Make the terminal bigger (80 x 24 or more).";
-
 const char kLate[] = "It's 4 a.m. You should get some sleep.";
-const char kInsideHelp[] =
-    "Arrow keys walk, up and down stairs too. Walk into the door to leave.\n"
-    "Commands: look, look <thing>, take, drop, inventory, wait, leave, help, "
-    "quit";
 const double kProbe = 0.45;  // how far ahead walking checks for the door
 const Rgb kIndoorGloom(26, 19, 14);
 const double kLampLight = 0.45;  // below this outdoor light it is night
