@@ -67,3 +67,13 @@ obj/
 
 # VS code files
 # .vscode
+
+# ---- Group F additions ----
+# Planning handoffs (kept local, not part of the submission)
+docs/github/Design/the-line-playable-town-build-plan.md
+
+# Local plan-execution scratch
+.superpowers/
+
+# Object files
+*.o
