@@ -7,6 +7,8 @@
 
 #include "Command.hpp"
 #include "Commands.hpp"
+#include "ItemCommands.hpp"
+#include "LookCommand.hpp"
 #include "TextUtil.hpp"
 
 CommandRegistry::CommandRegistry() {}

@@ -1,6 +1,6 @@
 /**
  * @file Commands.hpp
- * @brief The seven built-in player commands.
+ * @brief Movement and game commands: go, help, quit.
  */
 #ifndef COMMANDS_HPP_INCLUDED
 #define COMMANDS_HPP_INCLUDED
@@ -12,38 +12,6 @@
 
 /** @brief "go <exit>": moves through a named exit if the room allows it. */
 class GoCommand : public Command {
- public:
-  std::string execute(const ParsedCommand& cmd, Player& player,
-                      GameState& state) override;
-  std::string getHelp() const override;
-};
-
-/** @brief "look" or "look <thing>": describes the room or examines an item. */
-class LookCommand : public Command {
- public:
-  std::string execute(const ParsedCommand& cmd, Player& player,
-                      GameState& state) override;
-  std::string getHelp() const override;
-};
-
-/** @brief "take <item>": picks up an item from the room. */
-class TakeCommand : public Command {
- public:
-  std::string execute(const ParsedCommand& cmd, Player& player,
-                      GameState& state) override;
-  std::string getHelp() const override;
-};
-
-/** @brief "drop <item>": puts an item from the inventory on the floor. */
-class DropCommand : public Command {
- public:
-  std::string execute(const ParsedCommand& cmd, Player& player,
-                      GameState& state) override;
-  std::string getHelp() const override;
-};
-
-/** @brief "inventory": lists what is carried, and the day. */
-class InventoryCommand : public Command {
  public:
   std::string execute(const ParsedCommand& cmd, Player& player,
                       GameState& state) override;
