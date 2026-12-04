@@ -1,0 +1,10 @@
+# PLACEHOLDER TEXTURE - provisional art, made to be redrawn.
+# Edit the pixel rows below (see README.md in this folder).
+
+# sand: loose desert sand (plain; add detail if you like)
+size 1.0 1.0
+A = 212 176 124
+AAAA
+AAAA
+AAAA
+AAAA

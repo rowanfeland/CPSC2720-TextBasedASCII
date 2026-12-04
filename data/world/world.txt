@@ -1,0 +1,14 @@
+# World settings: one per line, "name value".
+# start_time               when the game starts (HH:MM)
+# night_ends               the clock stops here; time to get some sleep (HH:MM)
+# minutes_per_real_minute  how many game minutes pass per real minute
+# pixels                   quadrant = 2 x 2 pixels per character (sharpest)
+#                          half     = 1 x 2 pixels per character (if your
+#                                     terminal font lacks quadrant blocks)
+# smooth_edges             yes = blend pixels on the edges of things (softer),
+#                          no  = every pixel sharp
+start_time 17:30
+night_ends 04:00
+minutes_per_real_minute 30
+pixels quadrant
+smooth_edges no

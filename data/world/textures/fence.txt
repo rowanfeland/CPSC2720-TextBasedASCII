@@ -1,0 +1,16 @@
+# PLACEHOLDER TEXTURE - provisional art, made to be redrawn.
+# Edit the pixel rows below (see README.md in this folder).
+
+# fence: white pickets
+size 0.4 0.38
+A = base 1.0
+G = 176 146 108
+R = 132 108 82
+GGAAGGGG
+GAAAAGGG
+GAAAAGGG
+GAAAAGGG
+GAAAAGGG
+RAAAARRR
+GAAAAGGG
+GAAAAGGG

@@ -1,0 +1,10 @@
+# PLACEHOLDER TEXTURE - provisional art, made to be redrawn.
+# Edit the pixel rows below (see README.md in this folder).
+
+# grass: dry grass (plain; add tufts if you like)
+size 1.0 1.0
+A = 148 136 76
+AAAA
+AAAA
+AAAA
+AAAA
