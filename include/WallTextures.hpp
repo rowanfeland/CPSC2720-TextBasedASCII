@@ -5,17 +5,18 @@
 #ifndef WALLTEXTURES_HPP_INCLUDED
 #define WALLTEXTURES_HPP_INCLUDED
 
+#include <string>
+
 #include "Rgb.hpp"
+#include "Sprite.hpp"
 #include "WorldMap.hpp"
 
 /** @brief Height of one storey in tiles (one row of windows each). */
 const double kStoreyHeight = 0.7;
 /** @brief Colour of balcony posts and rails. */
 const Rgb kRailColour(92, 62, 38);
-/** @brief Height of the ceiling (and every wall) inside a building. */
+/** @brief Height of each floor inside a building (floor to ceiling). */
 const double kRoomHeight = 1.0;
-/** @brief Height of the low railing around stairs going down. */
-const double kBannisterHeight = 0.35;
 /** @brief Height of a porch roof's underside. */
 const double kPorchHeight = 0.88;
 /** @brief How tall a balcony railing stands above its floor. */
@@ -42,13 +43,26 @@ bool railTexel(double u, double v, Rgb& out);
  * @param u Position along the wall in tiles (world x for north/south walls,
  *          world y for east/west walls).
  * @param v Height above the ground in tiles (0 = ground).
- * @param facade True when this is the building's front wall (door, windows, sign).
+ * @param facade True when this is the building's front wall (door, windows,
+ * sign).
  * @param night True after dark: some windows glow.
  * @param glows Set true when the texel gives off its own light (lit window),
  *              so the caller should not darken it.
+ * @param texture The wall's texture from data/world/textures (nullptr = the
+ *                built-in look). Doors, windows and signs go on top of it.
  */
 Rgb wallTexel(const BuildingDef& b, double u, double v, bool facade, bool night,
-              bool& glows);
+              bool& glows, const Sprite* texture = nullptr);
+
+/** @brief Name of the texture file a wall style uses ("mine" uses "rock"). */
+std::string textureName(const std::string& style);
+
+/**
+ * @brief True where the 3 x 5 pixel font draws ink for character c at
+ * (col, row); col 0-2, row 0-4 from the top. Letters are upper-cased;
+ * unknown characters are blank.
+ */
+bool fontInk(char c, int col, int row);
 
 /** @brief Definition used for '#' rock tiles (the northern hills). */
 const BuildingDef& rockWall();

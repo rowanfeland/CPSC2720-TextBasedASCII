@@ -2,6 +2,7 @@
 
 #include <dirent.h>
 
+#include <map>
 #include <string>
 
 #include "GreyImage.hpp"

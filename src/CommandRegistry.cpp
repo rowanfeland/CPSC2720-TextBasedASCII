@@ -3,9 +3,12 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <utility>
 
 #include "Command.hpp"
 #include "Commands.hpp"
+#include "ItemCommands.hpp"
+#include "LookCommand.hpp"
 #include "TextUtil.hpp"
 
 CommandRegistry::CommandRegistry() {}
@@ -26,12 +29,12 @@ std::string CommandRegistry::expand(const std::string& line) const {
   const std::string n = normalize(line);
   const std::string::size_type space = n.find(' ');
   const std::string first = space == std::string::npos ? n : n.substr(0, space);
-  const std::map<std::string, std::string>::const_iterator it = aliases_.find(first);
+  const std::map<std::string, std::string>::const_iterator it =
+      aliases_.find(first);
   if (it == aliases_.end()) {
     return n;
   }
-  return space == std::string::npos ? it->second
-                                    : it->second + n.substr(space);
+  return space == std::string::npos ? it->second : it->second + n.substr(space);
 }
 
 Command* CommandRegistry::find(const std::string& verb) const {

@@ -44,8 +44,8 @@ struct Rect {
 
   /** @brief True when the two rectangles share at least one cell. */
   bool intersects(const Rect& o) const {
-    return x < o.x + o.width && o.x < x + width &&
-           y < o.y + o.height && o.y < y + height;
+    return x < o.x + o.width && o.x < x + width && y < o.y + o.height &&
+           o.y < y + height;
   }
 };
 

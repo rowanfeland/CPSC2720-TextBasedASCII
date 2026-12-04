@@ -55,14 +55,16 @@ int main(int argc, char** argv) {
   Player player(world->getStartRoom(), kCarryCapacity);
 
   SceneLibrary scenes;
-  scenes.loadFromDirectory(kArtFolder);  // Missing art falls back to placeholders.
+  scenes.loadFromDirectory(
+      kArtFolder);  // Missing art falls back to placeholders.
 
   if (RawTerminal::isInteractive()) {
     const WorldMap map = loadWorld(kWorldFolder, std::cerr);
     RawTerminal raw;
     TerminalScreen screen;
     TerminalKeyInput keys;
-    ExteriorGame game(map, *world, player, state, registry, keys, screen, plain);
+    ExteriorGame game(map, *world, player, state, registry, keys, screen,
+                      plain);
     game.setInteriors(loadInteriors(map, kInteriorFolder, std::cerr));
     SteadyTimeSource realTime;
     game.setTimeSource(&realTime);

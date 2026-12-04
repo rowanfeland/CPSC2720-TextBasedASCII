@@ -34,18 +34,40 @@ In the morning, there is a line in the sand.
 
 ## Building and running
 
-The project uses C++ and Make.
+The project uses C++ and the course Makefile. Run these from the repository
+root (the game reads its world from `data/`).
 
 ```bash
-make playGame     # build the game
-./playGame        # play it
+make play_game    # build the game
+./play_game       # play it (use a terminal at least 80 x 24, full screen is best)
 
-make testGame     # build the unit tests
-./testGame        # run them
+make test_game    # build the unit tests
+./test_game       # run them
 
 make memcheck     # check for memory leaks
-make coverage     # generate a code coverage report
+make coverage     # code coverage report (coverage/index.html)
+make style        # style check (cpplint)
+make static       # static analysis (cppcheck)
 ```
+
+---
+
+## Basic implementation (milestone 2)
+
+In a terminal, the town is drawn in first-person 3D in colour. The **arrow
+keys** walk and turn; everything else is **typed**, then Enter. With piped
+input (no terminal), the same game runs as plain text.
+
+| Requirement | How to try it |
+|---|---|
+| **(b1) Move from one room to another** | Walk down Main Street with the arrow keys: the status line changes as you cross into the graveyard, the salt flats or the desert road. Type `enter` at a door to go inside, walk up the stairs to the floor above, and `leave` to go back out. In the text version, `go north`, `n`, `go hotel`, `out`. |
+| **(b2) Interact with the environment** | `look` describes where you are and what is here; `look <thing>` examines something. Rooms can be locked shut until opened with the right key (`LockedRoom`, unit tested; the Evidence Room's key puzzle comes in the complete implementation); dark rooms show nothing without light; hazard rooms unsettle you. `mount` / `dismount` your horse, `wait` an hour. |
+| **(b3) Interact with an object in two ways** | `take <item>` picks it up, `drop <item>` puts it down, `inventory` (or `i`) lists what you carry. Try `take tin cup` in the saloon. |
+
+Commands available now: arrow keys, `look`, `look <thing>`, `enter`,
+`leave`, `go <exit>`, `take`, `drop`, `inventory`, `mount`, `dismount`,
+`wait`, `help`, `quit`. The full command list below is the finished game's
+design; the rest arrive in the complete implementation.
 
 ---
 
@@ -116,12 +138,13 @@ You're the reason it started. A railroad company paid you to dig up an old brass
 include/        header files (class declarations and documentation)
 src/            implementation files
 src/project/    main.cpp
-test/           unit tests
-data/art/       ASCII art, one .txt file per scene
-Docs/Design/    Design_Report_GroupF.pdf (UML class diagrams and method descriptions)
+test/           unit tests (GoogleTest); test/data holds test fixtures
+data/art/       location pictures
+data/world/     the 3D town: map, buildings, interiors, textures, sprites, sky
+                (plain text, made to be edited: see data/world/README.md)
 ```
 
-The design is built around SOLID principles and polymorphism. There's an abstract `Room` with five room types, plus abstract `Item`, `NPC`, `Command` and `IRandomEvent` hierarchies. Interfaces for input, output and random numbers make the core game logic fully unit testable. The full design is in [`Docs/Design/Design_Report_GroupF.pdf`](Docs/Design/Design_Report_GroupF.pdf).
+The design is built around SOLID principles and polymorphism. There's an abstract `Room` with five room types, plus abstract `Item`, `NPC`, `Command` and `IRandomEvent` hierarchies. Interfaces for input, output, the screen, the keyboard and time make the core game logic fully unit testable. The design report (UML class diagrams and method descriptions) was submitted for the design milestone.
 
 ---
 
@@ -144,6 +167,22 @@ The design is built around SOLID principles and polymorphism. There's an abstrac
 * Designed GameState, GameEndChecker and the ILoseCondition classes
 * Wrote the method description table
 * Wrote the SOLID and clean code design notes
+
+---
+
+## Basic Implementation Phase
+
+### Rowan Feland
+* Set up the repository for the course layout (removed Placebo, style and static checks)
+* (b1) Movement: the Room hierarchy's base, `World`, `Player`, the command parser and registry, `go`, `help`, `quit`, and the typed game loop
+* (b2) Environment: `look`, locked, dark, hazard and loop rooms, and the full 18-room world
+* The first-person 3D town and interiors (raycaster, textures, stairs, horse, day and night) and its editable world files
+
+### Zeynep Camgoz
+* (b3) Items: the `Item` and `Inventory` classes and their unit tests
+
+### Heather-May Howse
+* (b3) Item actions: the `take`, `drop` and `inventory` commands and their unit tests
 
 ---
 

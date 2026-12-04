@@ -1,0 +1,27 @@
+services:
+  game:
+    image: game
+    build:
+      context: .
+      dockerfile: Dockerfile
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    command: ["sleep", "infinity"]
+    develop:
+      watch:
+        - action: rebuild
+          path: ./src
+        - action: rebuild
+          path: ./test
+        - action: rebuild
+          path: ./include
+        - action: rebuild
+          path: ./Makefile
+        - action: rebuild
+          path: ./Dockerfile
+        - action: rebuild
+          path: ./docs/code/doxyfile
+    volumes:
+      - ./src:/project/src
+      - ./test:/project/test
+      - ./docs/code/src:/project/docs/code/src
+      - ./coverage:/project/coverage

@@ -6,9 +6,12 @@
 #include "WorldFiles.hpp"
 #include "WorldMap.hpp"
 
-namespace {
+static const char kBuildings[] =
+    "# comment line\n"
+    "\n"
+    "a shed \"OLD SHED\" 1.5 planks 10,20,30 40,50,60 3,3 S shed_room\n";
 
-const char kMap[] =
+static const char kMap[] =
     "#######\n"
     "#..aa.#\n"
     "#..aa.#\n"
@@ -16,10 +19,7 @@ const char kMap[] =
     "#,~F_.#\n"
     "#######\n";
 
-const char kBuildings[] =
-    "# comment line\n"
-    "\n"
-    "a shed \"OLD SHED\" 1.5 planks 10,20,30 40,50,60 3,3 S shed_room\n";
+namespace {
 
 WorldMap smallWorld() {
   WorldMap map;
@@ -135,13 +135,4 @@ TEST(WorldMapTest, FootprintAndOverhangs) {
   EXPECT_TRUE(map.overhangsAt(1, 0).empty());
   EXPECT_TRUE(map.overhangsAt(-1, 0).empty());
   EXPECT_TRUE(map.overhangsAt(0, 99).empty());
-}
-
-TEST(WorldMapTest, FloorAndStairwellGround) {
-  WorldMap map;
-  std::ostringstream warn;
-  parseTownMap("::d\n", map);
-  parseBuildings("d down \"\" 0.35 stairs_down 1,1,1 2,2,2 0,0 S x\n", map, warn);
-  EXPECT_TRUE(map.groundAt(0.5, 0.5) == Ground::Floor);
-  EXPECT_TRUE(map.groundAt(2.5, 0.5) == Ground::Stairwell);
 }

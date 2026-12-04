@@ -1,5 +1,7 @@
 #include "Sprite.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <map>
 #include <sstream>
 #include <string>
@@ -66,15 +68,28 @@ bool parseSprite(const std::string& text, Sprite& out, std::string& why) {
     } else if (line.find('=') != std::string::npos) {
       const std::string::size_type eq = line.find('=');
       std::istringstream rgb(line.substr(eq + 1));
+      std::istringstream word(line.substr(eq + 1));
+      std::string kind;
+      word >> kind;
+      if (kind == "base" || kind == "trim") {
+        Tint t;
+        t.trim = kind == "trim";
+        if (!readNumber(word, t.scale) || t.scale < 0) {
+          why = "tint line must look like: B = base 0.8";
+          return false;
+        }
+        s.tints[line[first]] = t;
+        continue;
+      }
       double r = 0;
       double g = 0;
       double b = 0;
       if (!readNumber(rgb, r) || !readNumber(rgb, g) || !readNumber(rgb, b)) {
-        why = "colour line must look like: B = 122 74 40";
+        why = "colour line must look like: B = 122 74 40 (or B = base 0.8)";
         return false;
       }
-      s.palette[line[first]] = Rgb(static_cast<int>(r), static_cast<int>(g),
-                                   static_cast<int>(b));
+      s.palette[line[first]] =
+          Rgb(static_cast<int>(r), static_cast<int>(g), static_cast<int>(b));
     } else {
       const std::string row = line.substr(first);
       widest = std::max(widest, row.size());
@@ -94,4 +109,25 @@ bool parseSprite(const std::string& text, Sprite& out, std::string& why) {
   }
   out = s;
   return true;
+}
+
+bool textureTexel(const Sprite& t, double u, double v, const Rgb& base,
+                  const Rgb& trim, Rgb& out) {
+  if (t.columns() == 0 || t.width <= 0 || t.height <= 0) {
+    return false;
+  }
+  const double across = u / t.width - std::floor(u / t.width);
+  const double up = v / t.height - std::floor(v / t.height);
+  const int col =
+      std::min(t.columns() - 1, static_cast<int>(across * t.columns()));
+  const int row =
+      std::min(t.rowCount() - 1, static_cast<int>((1.0 - up) * t.rowCount()));
+  const char c = t.rows[static_cast<std::vector<std::string>::size_type>(row)]
+                       [static_cast<std::string::size_type>(col)];
+  const std::map<char, Tint>::const_iterator tint = t.tints.find(c);
+  if (tint != t.tints.end()) {
+    out = scale(tint->second.trim ? trim : base, tint->second.scale);
+    return true;
+  }
+  return t.pixel(col, row, out);
 }

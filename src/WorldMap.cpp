@@ -59,8 +59,9 @@ bool WorldMap::isBlocked(double x, double y) const {
 }
 
 bool WorldMap::boxBlocked(double x, double y, double half) const {
-  const Point2 corners[] = {Point2(x - half, y - half), Point2(x + half, y - half),
-                            Point2(x - half, y + half), Point2(x + half, y + half)};
+  const Point2 corners[] = {
+      Point2(x - half, y - half), Point2(x + half, y - half),
+      Point2(x - half, y + half), Point2(x + half, y + half)};
   const bool wall = std::any_of(
       std::begin(corners), std::end(corners), [this](const Point2& p) {
         const char c = tile(cellOf(p.x), cellOf(p.y));
@@ -84,14 +85,7 @@ void WorldMap::disableDoor(std::size_t index) {
 }
 
 Ground WorldMap::groundAt(double x, double y) const {
-  const char c = tile(cellOf(x), cellOf(y));
-  if (c >= 'a' && c <= 'z') {
-    const BuildingDef* b = buildingAt(cellOf(x), cellOf(y));
-    if (b != nullptr && b->style == "stairs_down") {
-      return Ground::Stairwell;
-    }
-  }
-  switch (c) {
+  switch (tile(cellOf(x), cellOf(y))) {
     case '=':
       return Ground::Street;
     case '_':
@@ -100,8 +94,6 @@ Ground WorldMap::groundAt(double x, double y) const {
       return Ground::Grass;
     case '~':
       return Ground::Salt;
-    case ':':
-      return Ground::Floor;
     default:
       return Ground::Sand;
   }
@@ -202,6 +194,26 @@ const std::vector<Overhang>& WorldMap::overhangsAt(int x, int y) const {
   }
   return overhangs_[static_cast<std::vector<Overhang>::size_type>(y) * width_ +
                     x];
+}
+
+void WorldMap::addTexture(const std::string& name, const Sprite& t) {
+  textures_[name] = t;
+}
+
+const Sprite* WorldMap::texture(const std::string& name) const {
+  const std::map<std::string, Sprite>::const_iterator it = textures_.find(name);
+  return it == textures_.end() ? nullptr : &it->second;
+}
+
+void WorldMap::copyTextures(const WorldMap& from) {
+  textures_ = from.textures_;
+}
+
+void WorldMap::setSignSpan(std::size_t i, double start, double length) {
+  if (i < buildings_.size()) {
+    buildings_[i].signStart = start;
+    buildings_[i].signLength = length;
+  }
 }
 
 const Sprite* WorldMap::sprite(const std::string& name) const {

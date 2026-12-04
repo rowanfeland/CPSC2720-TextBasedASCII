@@ -82,8 +82,10 @@ TEST(SceneRendererTest, DigitsCreepIn) {
 }
 
 TEST(SceneRendererTest, ErasureOnDayFive) {
-  EXPECT_EQ(0, countChar(renderScene(solid(80, 20, 0), 4, ColourMode::Plain), '@'));
-  EXPECT_GT(countChar(renderScene(solid(80, 20, 0), 5, ColourMode::Plain), '@'), 0);
+  EXPECT_EQ(
+      0, countChar(renderScene(solid(80, 20, 0), 4, ColourMode::Plain), '@'));
+  EXPECT_GT(countChar(renderScene(solid(80, 20, 0), 5, ColourMode::Plain), '@'),
+            0);
 }
 
 TEST(SceneRendererTest, Deterministic) {

@@ -5,6 +5,7 @@
 #ifndef GAMECLOCK_HPP_INCLUDED
 #define GAMECLOCK_HPP_INCLUDED
 
+#include <cstdint>
 #include <string>
 
 /** @brief Game start time: 17:30, riding in at sunset. */
@@ -26,7 +27,8 @@ class GameClock {
    * @param minutes Start time, minutes since midnight (wrapped to 0..1439).
    * @param limit Minute of the day to stop at, or kNoLimit.
    */
-  explicit GameClock(int minutes = kStartMinutes, int limit = kNightEndsMinutes);
+  explicit GameClock(int minutes = kStartMinutes,
+                     int limit = kNightEndsMinutes);
 
   /** @brief Minutes since midnight, 0..1439. */
   int minutes() const;
@@ -44,8 +46,8 @@ class GameClock {
   std::string format() const;
 
  private:
-  long total_;  // minutes since midnight of the starting day
-  long limit_;  // total_ value to stop at, or -1 for none
+  int64_t total_;  // minutes since midnight of the starting day
+  int64_t limit_;  // total_ value to stop at, or -1 for none
 };
 
 #endif  // GAMECLOCK_HPP_INCLUDED

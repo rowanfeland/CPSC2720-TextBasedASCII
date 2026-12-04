@@ -18,7 +18,8 @@ class KeyDecoder {
   /** @brief Starts with nothing pending. */
   KeyDecoder();
 
-  /** @brief Feeds one byte; returns the keys it completes (often none or one). */
+  /** @brief Feeds one byte; returns the keys it completes (often none or one).
+   */
   std::vector<Key> feed(char byte);
 
   /** @brief True while an escape sequence is part-way through. */

@@ -3,8 +3,8 @@
 #include <dirent.h>
 
 #include <algorithm>
-#include <cmath>
 #include <cctype>
+#include <cmath>
 #include <fstream>
 #include <ostream>
 #include <sstream>
@@ -17,14 +17,14 @@
 #include "WallTextures.hpp"
 #include "WorldMap.hpp"
 
-namespace {
-
-const char kDefaultMap[] =
+static const char kDefaultMap[] =
     "############\n"
     "#..........#\n"
     "#===@======#\n"
     "#..........#\n"
     "############\n";
+
+namespace {
 
 std::vector<std::string> splitLines(const std::string& text) {
   std::vector<std::string> lines;
@@ -113,7 +113,8 @@ bool parseBuildingLine(const std::string& line, BuildingDef& b,
     return false;
   }
   bool extrasOk = t.size() >= 10 && t.size() <= 12;
-  for (std::vector<std::string>::size_type i = 10; extrasOk && i < t.size(); ++i) {
+  for (std::vector<std::string>::size_type i = 10; extrasOk && i < t.size();
+       ++i) {
     if (t[i] == "balcony") {
       b.balcony = true;
     } else if (t[i] == "porch") {
@@ -143,7 +144,8 @@ bool parseBuildingLine(const std::string& line, BuildingDef& b,
     why = "door must look like 6,15";
     return false;
   }
-  if (t[8].size() != 1 || std::string("NSEW").find(t[8][0]) == std::string::npos) {
+  if (t[8].size() != 1 ||
+      std::string("NSEW").find(t[8][0]) == std::string::npos) {
     why = "facing must be N, S, E or W";
     return false;
   }
@@ -310,10 +312,12 @@ int parseProps(const std::string& text, WorldMap& map, std::ostream& warn) {
 
 namespace {
 
-void loadSprites(const std::string& dir, WorldMap& map, std::ostream& warn) {
+/** Reads every .txt picture in dir as a sprite (or, if textures, a texture). */
+void loadPictures(const std::string& dir, const std::string& label,
+                  bool textures, WorldMap& map, std::ostream& warn) {
   DIR* folder = opendir(dir.c_str());
   if (folder == nullptr) {
-    warn << "Missing sprite folder " << dir << "\n";
+    warn << "Missing " << label << " folder " << dir << "\n";
     return;
   }
   const std::string ext = ".txt";
@@ -326,10 +330,15 @@ void loadSprites(const std::string& dir, WorldMap& map, std::ostream& warn) {
     std::string text;
     Sprite sprite;
     std::string why;
+    const std::string name = file.substr(0, file.size() - ext.size());
     if (readFile(dir + "/" + file, text) && parseSprite(text, sprite, why)) {
-      map.addSprite(file.substr(0, file.size() - ext.size()), sprite);
+      if (textures) {
+        map.addTexture(name, sprite);
+      } else {
+        map.addSprite(name, sprite);
+      }
     } else {
-      warn << "sprites/" << file << " skipped: " << why << "\n";
+      warn << label << "/" << file << " skipped: " << why << "\n";
     }
   }
   closedir(folder);
@@ -367,6 +376,14 @@ bool applySetting(const std::string& line, WorldSettings& s) {
   if (name == "night_ends") {
     return toClockTime(value, s.nightEndsMinutes);
   }
+  if (name == "pixels" && (value == "quadrant" || value == "half")) {
+    s.quadrantPixels = value == "quadrant";
+    return true;
+  }
+  if (name == "smooth_edges" && (value == "yes" || value == "no")) {
+    s.smoothEdges = value == "yes";
+    return true;
+  }
   if (name == "minutes_per_real_minute") {
     double speed = 0;
     if (!toDouble(value, speed) || speed <= 0) {
@@ -394,8 +411,9 @@ int parseSettings(const std::string& text, WorldMap& map, std::ostream& warn) {
       ++applied;
     } else {
       warn << "world.txt line " << (i + 1)
-           << " skipped: expected start_time HH:MM, night_ends HH:MM or "
-              "minutes_per_real_minute N\n";
+           << " skipped: expected start_time HH:MM, night_ends HH:MM, "
+              "minutes_per_real_minute N, pixels quadrant|half or "
+              "smooth_edges yes|no\n";
     }
   }
   map.setSettings(settings);
@@ -407,9 +425,8 @@ void validateWorld(WorldMap& map, std::ostream& warn) {
   for (std::vector<BuildingDef>::size_type i = 0; i < buildings.size(); ++i) {
     const BuildingDef& b = buildings[i];
     if (map.isBlocked(b.doorX + 0.5, b.doorY + 0.5)) {
-      warn << "buildings.txt: the door of " << b.id << " (" << b.doorX
-           << "," << b.doorY
-           << ") is on a blocked tile, so it can't be entered.\n";
+      warn << "buildings.txt: the door of " << b.id << " (" << b.doorX << ","
+           << b.doorY << ") is on a blocked tile, so it can't be entered.\n";
       map.disableDoor(i);
     }
   }
@@ -417,9 +434,9 @@ void validateWorld(WorldMap& map, std::ostream& warn) {
 
 namespace {
 
-const double kPostInset = 0.1;     // posts stand this far in from the edge
-const double kPostSpacing = 2.0;   // tiles between posts
-const double kDoorClearance = 0.8; // no post this close to the door
+const double kPostInset = 0.1;      // posts stand this far in from the edge
+const double kPostSpacing = 2.0;    // tiles between posts
+const double kDoorClearance = 0.8;  // no post this close to the door
 
 bool openTile(const WorldMap& map, int x, int y) {
   const char c = map.tile(x, y);
@@ -457,7 +474,7 @@ void addPorches(WorldMap& map) {
     const bool alongX = b.facing == 'N' || b.facing == 'S';
     const int start = alongX ? fp.x : fp.y;
     const int length = alongX ? fp.width : fp.height;
-    int row = 0;  // the row (or column) in front of the facade
+    int row = 0;      // the row (or column) in front of the facade
     double edge = 0;  // where posts stand across it
     switch (b.facing) {
       case 'S':
@@ -498,13 +515,15 @@ void addPorches(WorldMap& map) {
     const double door = (alongX ? b.doorX : b.doorY) + 0.5;
     std::vector<double> spots;
     spots.push_back(start + kPostInset);
-    for (double s = start + kPostSpacing; s < start + length - 1; s += kPostSpacing) {
+    for (double s = start + kPostSpacing; s < start + length - 1;
+         s += kPostSpacing) {
       spots.push_back(s);
     }
     spots.push_back(start + length - kPostInset);
     for (std::vector<double>::size_type k = 0; k < spots.size(); ++k) {
       const int cell = static_cast<int>(std::floor(spots[k]));
-      const bool onSlab = alongX ? openTile(map, cell, row) : openTile(map, row, cell);
+      const bool onSlab =
+          alongX ? openTile(map, cell, row) : openTile(map, row, cell);
       if (!onSlab || std::fabs(spots[k] - door) < kDoorClearance) {
         continue;
       }
@@ -514,6 +533,16 @@ void addPorches(WorldMap& map) {
       p.blocking = true;
       map.addProp(p);
     }
+  }
+}
+
+void measureSigns(WorldMap& map) {
+  const std::vector<BuildingDef>& buildings = map.buildings();
+  for (std::vector<BuildingDef>::size_type i = 0; i < buildings.size(); ++i) {
+    const Rect fp = map.footprint(buildings[i].letter);
+    const bool alongX =
+        buildings[i].facing == 'N' || buildings[i].facing == 'S';
+    map.setSignSpan(i, alongX ? fp.x : fp.y, alongX ? fp.width : fp.height);
   }
 }
 
@@ -540,9 +569,11 @@ WorldMap loadWorld(const std::string& dir, std::ostream& warn) {
   } else {
     warn << "Missing " << dir << "/props.txt\n";
   }
-  loadSprites(dir + "/sprites", map, warn);
+  loadPictures(dir + "/sprites", "sprites", false, map, warn);
+  loadPictures(dir + "/textures", "textures", true, map, warn);
   validateWorld(map, warn);
   addPorches(map);
+  measureSigns(map);
   if (map.isBlocked(map.start().x, map.start().y)) {
     warn << "The start in " << dir
          << "/town.map is blocked; using a small built-in street.\n";

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "TextUtil.hpp"
@@ -19,8 +20,9 @@ std::unique_ptr<Item> Inventory::add(std::unique_ptr<Item> item) {
 
 std::unique_ptr<Item> Inventory::remove(const std::string& word) {
   std::vector<std::unique_ptr<Item>>::iterator it = std::find_if(
-      items_.begin(), items_.end(),
-      [&word](const std::unique_ptr<Item>& item) { return item->matches(word); });
+      items_.begin(), items_.end(), [&word](const std::unique_ptr<Item>& item) {
+        return item->matches(word);
+      });
   if (it == items_.end()) {
     return nullptr;
   }
@@ -31,8 +33,9 @@ std::unique_ptr<Item> Inventory::remove(const std::string& word) {
 
 const Item* Inventory::find(const std::string& word) const {
   std::vector<std::unique_ptr<Item>>::const_iterator it = std::find_if(
-      items_.begin(), items_.end(),
-      [&word](const std::unique_ptr<Item>& item) { return item->matches(word); });
+      items_.begin(), items_.end(), [&word](const std::unique_ptr<Item>& item) {
+        return item->matches(word);
+      });
   return it == items_.end() ? nullptr : it->get();
 }
 

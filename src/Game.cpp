@@ -20,15 +20,17 @@ namespace {
 std::string upper(const std::string& s) {
   std::string out = s;
   for (std::string::size_type i = 0; i < out.size(); ++i) {
-    out[i] = static_cast<char>(std::toupper(static_cast<unsigned char>(out[i])));
+    out[i] =
+        static_cast<char>(std::toupper(static_cast<unsigned char>(out[i])));
   }
   return out;
 }
 
 }  // namespace
 
-Game::Game(World& world, Player& player, GameState& state, CommandRegistry& registry,
-           const SceneLibrary& scenes, IDisplay& display, IInput& input, ColourMode mode)
+Game::Game(World& world, Player& player, GameState& state,
+           CommandRegistry& registry, const SceneLibrary& scenes,
+           IDisplay& display, IInput& input, ColourMode mode)
     : world_(world),
       player_(player),
       state_(state),
@@ -70,8 +72,9 @@ const std::string& Game::lastMessage() const { return lastMessage_; }
 void Game::showScreen() {
   const Room* room = player_.getCurrentRoom();
   display_.clear();
-  display_.showArt(renderScene(scenes_.sceneFor(room->getId(), room->sceneKind()),
-                               state_.getDay(), mode_));
+  display_.showArt(
+      renderScene(scenes_.sceneFor(room->getId(), room->sceneKind()),
+                  state_.getDay(), mode_));
   display_.show(upper(room->getName()));
   display_.show(room->describe());
   if (!lastMessage_.empty()) {

@@ -1,10 +1,11 @@
 /**
- * @file main.cpp
- * @brief Entry point for the GoogleTest unit tests.
- */
-#include <gtest/gtest.h>
+* @author Dr. Anvik <john.anvik@uleth.ca>, LN Wilson <n.wilson@uleth.ca>
+* @date 2018, 2020-03
+*/
 
-int main(int argc, char** argv) {
+#include "gtest/gtest.h"
+
+int main(int argc, char **argv) {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
 }

@@ -1,7 +1,8 @@
 /**
  * @file TerminalPainter.hpp
- * @brief Turns a FrameBuffer into terminal output: two pixels per cell using
- * the upper-half block, with 24-bit colour, or plain density characters.
+ * @brief Turns a FrameBuffer into terminal output with 24-bit colour: two
+ * pixels per cell (upper-half block), four pixels per cell (quadrant blocks),
+ * or plain density characters.
  */
 #ifndef TERMINALPAINTER_HPP_INCLUDED
 #define TERMINALPAINTER_HPP_INCLUDED
@@ -26,8 +27,28 @@ class TerminalPainter {
   static std::string paintDiff(const FrameBuffer& prev, const FrameBuffer& next,
                                int topRow);
 
-  /** @brief Density characters (" .:-=+*#%@"), one per cell, no escape codes. */
+  /** @brief Density characters (" .:-=+*#%@"), one per cell, no escape codes.
+   */
   static std::string paintPlain(const FrameBuffer& frame);
+
+  /**
+   * @brief Like paintFull, but each cell shows a 2 x 2 block of pixels (so
+   * the frame is twice as wide as the terminal), using quadrant block
+   * characters in the two colours that best match the four pixels.
+   */
+  static std::string paintQuadFull(const FrameBuffer& frame, int topRow);
+
+  /** @brief Like paintDiff, for 2 x 2 cells. */
+  static std::string paintQuadDiff(const FrameBuffer& prev,
+                                   const FrameBuffer& next, int topRow);
+
+  /**
+   * @brief Picks the character for one 2 x 2 cell. px is top-left, top-right,
+   * bottom-left, bottom-right. Sets fg (the character's inked quadrants) and
+   * bg (the rest) to the two colours that match the pixels best.
+   * @return The UTF-8 quadrant character.
+   */
+  static const char* quadCell(const Rgb px[4], Rgb& fg, Rgb& bg);
 };
 
 #endif  // TERMINALPAINTER_HPP_INCLUDED

@@ -11,16 +11,7 @@
 #include "Rgb.hpp"
 #include "SkyState.hpp"
 
-namespace {
-
-const double kPi = 3.14159265358979323846;
-const int kMinutesPerDay = 24 * 60;
-const int kSunrise = 6 * 60;
-const int kSunset = 19 * 60;
-const double kStarsFullBelow = 0.25;  // light level where stars are at full
-const double kStarsStartBelow = 0.6;  // light level where stars first appear
-
-const char kDefaultSky[] =
+static const char kDefaultSky[] =
     "00:00 6,8,24 22,24,48 0.22\n"
     "05:00 6,10,30 30,30,60 0.25\n"
     "06:00 60,70,130 230,150,120 0.55\n"
@@ -30,6 +21,15 @@ const char kDefaultSky[] =
     "17:30 38,62,128 244,176,112 0.95\n"
     "19:00 30,30,80 180,90,80 0.6\n"
     "20:00 14,16,48 50,40,70 0.32\n";
+
+namespace {
+
+const double kPi = 3.14159265358979323846;
+const int kMinutesPerDay = 24 * 60;
+const int kSunrise = 6 * 60;
+const int kSunset = 19 * 60;
+const double kStarsFullBelow = 0.25;  // light level where stars are at full
+const double kStarsStartBelow = 0.6;  // light level where stars first appear
 
 bool toRgb(const std::string& s, Rgb& out) {
   int v[3];
@@ -135,13 +135,15 @@ SkyState SkyModel::sample(int minute) const {
     }
   }
   const std::size_t b = (a + 1) % keys_.size();
-  int span = (keys_[b].minute - keys_[a].minute + kMinutesPerDay) % kMinutesPerDay;
+  int span =
+      (keys_[b].minute - keys_[a].minute + kMinutesPerDay) % kMinutesPerDay;
   if (span == 0) {
     span = kMinutesPerDay;
   }
-  const double t = static_cast<double>(
-                       (minute - keys_[a].minute + kMinutesPerDay) % kMinutesPerDay) /
-                   span;
+  const double t =
+      static_cast<double>((minute - keys_[a].minute + kMinutesPerDay) %
+                          kMinutesPerDay) /
+      span;
 
   SkyState s;
   s.top = mix(keys_[a].top, keys_[b].top, t);
@@ -149,20 +151,22 @@ SkyState SkyModel::sample(int minute) const {
   s.light = keys_[a].light + (keys_[b].light - keys_[a].light) * t;
   s.sunVisible = true;
   if (minute >= kSunrise && minute < kSunset) {
-    const double p = static_cast<double>(minute - kSunrise) / (kSunset - kSunrise);
+    const double p =
+        static_cast<double>(minute - kSunrise) / (kSunset - kSunrise);
     s.moon = false;
     s.sunAzimuth = p * kPi;
     s.sunElevation = std::sin(p * kPi) * 0.95;
   } else {
     const int night = kMinutesPerDay - (kSunset - kSunrise);
-    const double q = static_cast<double>(
-                         (minute - kSunset + kMinutesPerDay) % kMinutesPerDay) /
+    const double q = static_cast<double>((minute - kSunset + kMinutesPerDay) %
+                                         kMinutesPerDay) /
                      night;
     s.moon = true;
     s.sunAzimuth = q * kPi;
     s.sunElevation = std::sin(q * kPi) * 0.8;
   }
-  s.stars = std::min(1.0, std::max(0.0, (kStarsStartBelow - s.light) /
-                                            (kStarsStartBelow - kStarsFullBelow)));
+  s.stars =
+      std::min(1.0, std::max(0.0, (kStarsStartBelow - s.light) /
+                                      (kStarsStartBelow - kStarsFullBelow)));
   return s;
 }

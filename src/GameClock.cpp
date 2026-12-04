@@ -1,13 +1,16 @@
 #include "GameClock.hpp"
 
+#include <cstdint>
 #include <cstdio>
 #include <string>
 
 namespace {
 
-const long kMinutesPerDay = 24 * 60;
+const int64_t kMinutesPerDay = 24 * 60;
 
-long wrapDay(long m) { return ((m % kMinutesPerDay) + kMinutesPerDay) % kMinutesPerDay; }
+int64_t wrapDay(int64_t m) {
+  return ((m % kMinutesPerDay) + kMinutesPerDay) % kMinutesPerDay;
+}
 
 }  // namespace
 
@@ -21,17 +24,20 @@ GameClock::GameClock(int minutes, int limit)
   }
 }
 
-int GameClock::minutes() const { return static_cast<int>(total_ % kMinutesPerDay); }
+int GameClock::minutes() const {
+  return static_cast<int>(total_ % kMinutesPerDay);
+}
 
 int GameClock::advance(int minutes) {
   if (minutes <= 0) {
     return 0;
   }
-  long next = total_ + minutes;
+  int64_t next = total_ + minutes;
   if (limit_ >= 0 && next > limit_) {
     next = limit_;
   }
-  const int midnights = static_cast<int>(next / kMinutesPerDay - total_ / kMinutesPerDay);
+  const int midnights =
+      static_cast<int>(next / kMinutesPerDay - total_ / kMinutesPerDay);
   total_ = next;
   return midnights;
 }

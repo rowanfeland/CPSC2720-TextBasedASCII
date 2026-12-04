@@ -17,7 +17,8 @@ double rowAverage(const GreyImage& img, int y) {
 }  // namespace
 
 TEST(SceneLibraryTest, PlaceholderSizes) {
-  for (SceneKind kind : {SceneKind::Outdoor, SceneKind::Indoor, SceneKind::Dark}) {
+  for (SceneKind kind :
+       {SceneKind::Outdoor, SceneKind::Indoor, SceneKind::Dark}) {
     GreyImage img = makePlaceholder(kind);
     EXPECT_EQ(kSceneWidth, img.width());
     EXPECT_EQ(kSceneHeight, img.height());

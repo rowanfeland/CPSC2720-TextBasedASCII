@@ -15,7 +15,7 @@
 #include "Sprite.hpp"
 
 /** @brief What the ground looks like on a tile. */
-enum class Ground { Sand, Street, Boardwalk, Grass, Salt, Floor, Stairwell };
+enum class Ground { Sand, Street, Boardwalk, Grass, Salt };
 
 /** @brief A position in tile units; (x + 0.5, y + 0.5) is a tile's centre. */
 struct Point2 {
@@ -28,19 +28,22 @@ struct Point2 {
 
 /** @brief One building (or other enterable structure) from buildings.txt. */
 struct BuildingDef {
-  char letter;         ///< Map letter marking its footprint.
+  char letter = 0;     ///< Map letter marking its footprint.
   std::string id;      ///< Stable id, e.g. "saloon".
   std::string label;   ///< Sign text.
   std::string style;   ///< Wall look: planks, adobe, barn, church, ...
   std::string roomId;  ///< Location opened by "enter".
-  double height;       ///< Wall height in tiles.
+  double height = 0;   ///< Wall height in tiles.
   Rgb base;            ///< Main wall colour.
   Rgb trim;            ///< Frames, sign edges, roofline.
-  int doorX;           ///< Tile just outside the door.
-  int doorY;           ///< Tile just outside the door.
-  char facing;         ///< Front wall faces 'N', 'S', 'E' or 'W'.
-  bool balcony = false;  ///< Railed balcony over the boardwalk, each upper storey.
-  bool porch = false;    ///< Porch roof on posts over the boardwalk.
+  int doorX = 0;       ///< Tile just outside the door.
+  int doorY = 0;       ///< Tile just outside the door.
+  char facing = 'S';   ///< Front wall faces 'N', 'S', 'E' or 'W'.
+  bool balcony =
+      false;  ///< Railed balcony over the boardwalk, each upper storey.
+  bool porch = false;     ///< Porch roof on posts over the boardwalk.
+  double signStart = 0;   ///< Where the front wall starts (u, in tiles).
+  double signLength = 0;  ///< Front wall length; 0 = no lettering on the sign.
 };
 
 /** @brief A flat slab hanging over a tile: a porch roof or balcony floor. */
@@ -66,15 +69,20 @@ struct Prop {
 
 /** @brief Settings from world.txt: start time, night end, clock speed. */
 struct WorldSettings {
-  int startMinutes;              ///< When the game starts (minute of day).
-  int nightEndsMinutes;          ///< The clock stops here (minute of day).
-  double minutesPerRealMinute;   ///< Game minutes per real minute.
+  int startMinutes;             ///< When the game starts (minute of day).
+  int nightEndsMinutes;         ///< The clock stops here (minute of day).
+  double minutesPerRealMinute;  ///< Game minutes per real minute.
+  bool quadrantPixels;          ///< 2 x 2 pixels per cell (false: 1 x 2).
+  bool smoothEdges;             ///< Blend pixels on the edges of things.
 
-  /** @brief Defaults: 17:30 start, stop at 04:00, 30x speed. */
+  /** @brief Defaults: 17:30 start, stop at 04:00, 30x speed, sharp quadrants.
+   */
   WorldSettings()
       : startMinutes(17 * 60 + 30),
         nightEndsMinutes(4 * 60),
-        minutesPerRealMinute(30.0) {}
+        minutesPerRealMinute(30.0),
+        quadrantPixels(true),
+        smoothEdges(false) {}
 };
 
 /** @brief Blocking props stop the player within this distance. */
@@ -155,6 +163,18 @@ class WorldMap {
   /** @brief The sprite with this name, or nullptr. */
   const Sprite* sprite(const std::string& name) const;
 
+  /** @brief Adds or replaces a named surface texture (e.g. "planks"). */
+  void addTexture(const std::string& name, const Sprite& t);
+
+  /** @brief The texture with this name, or nullptr (use the built-in look). */
+  const Sprite* texture(const std::string& name) const;
+
+  /** @brief Copies every texture from another map (used for interiors). */
+  void copyTextures(const WorldMap& from);
+
+  /** @brief Records where building i's front wall runs, for its sign text. */
+  void setSignSpan(std::size_t i, double start, double length);
+
   /** @brief Replaces the world settings. */
   void setSettings(const WorldSettings& s);
 
@@ -173,7 +193,8 @@ class WorldMap {
   /** @brief Hangs a slab over tile (x, y). Ignored off the map. */
   void addOverhang(int x, int y, const Overhang& o);
 
-  /** @brief Slabs over tile (x, y); empty off the map or where there are none. */
+  /** @brief Slabs over tile (x, y); empty off the map or where there are none.
+   */
   const std::vector<Overhang>& overhangsAt(int x, int y) const;
 
  private:
@@ -185,6 +206,7 @@ class WorldMap {
   std::vector<Zone> zones_;
   std::vector<Prop> props_;
   std::map<std::string, Sprite> sprites_;
+  std::map<std::string, Sprite> textures_;
   SkyModel sky_;
   WorldSettings settings_;
   std::vector<std::vector<Overhang> > overhangs_;

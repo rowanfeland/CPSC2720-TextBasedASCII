@@ -34,10 +34,12 @@ class FakeDisplay : public IDisplay {
   int clears;
 };
 
-/** @brief Plays back a fixed list of lines; reports "quit" once they run out. */
+/** @brief Plays back a fixed list of lines; reports "quit" once they run out.
+ */
 class FakeInput : public IInput {
  public:
-  explicit FakeInput(const std::vector<std::string>& lines) : lines_(lines), next_(0) {}
+  explicit FakeInput(const std::vector<std::string>& lines)
+      : lines_(lines), next_(0) {}
 
   std::string readLine() override {
     if (next_ >= lines_.size()) {

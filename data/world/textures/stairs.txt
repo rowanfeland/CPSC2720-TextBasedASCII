@@ -1,0 +1,17 @@
+# PLACEHOLDER TEXTURE - provisional art, made to be redrawn.
+# Edit the pixel rows below (see README.md in this folder).
+
+# stairs: stair treads (rows run across the stairs)
+size 1.0 1.0
+A = 120 84 52
+L = 150 110 72
+D = 80 56 36
+S = 86 60 38
+SLLLLLLS
+SAAAAAAS
+SAAAAAAS
+SDDDDDDS
+SLLLLLLS
+SAAAAAAS
+SAAAAAAS
+SDDDDDDS

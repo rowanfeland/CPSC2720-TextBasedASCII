@@ -1,6 +1,7 @@
 /**
  * @file SceneLibrary.hpp
- * @brief Loads scene pictures from data/art and makes placeholders for the rest.
+ * @brief Loads scene pictures from data/art and makes placeholders for the
+ * rest.
  */
 #ifndef SCENELIBRARY_HPP_INCLUDED
 #define SCENELIBRARY_HPP_INCLUDED
@@ -36,7 +37,8 @@ class SceneLibrary {
   /** @brief True if a picture was loaded for this key. */
   bool has(const std::string& key) const;
 
-  /** @brief The loaded picture for the key, or a placeholder of the given kind. */
+  /** @brief The loaded picture for the key, or a placeholder of the given kind.
+   */
   GreyImage sceneFor(const std::string& key, SceneKind kind) const;
 
  private:

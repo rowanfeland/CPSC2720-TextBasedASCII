@@ -17,4 +17,6 @@ void ConsoleDisplay::showArt(const std::string& art) { out_ << art; }
 
 void ConsoleDisplay::clear() { out_ << kClearScreen; }
 
-void ConsoleDisplay::prompt(const std::string& text) { out_ << text << std::flush; }
+void ConsoleDisplay::prompt(const std::string& text) {
+  out_ << text << std::flush;
+}

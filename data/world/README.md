@@ -1,6 +1,6 @@
 # World files
 
-Everything about the outdoor 3D town lives in this folder as plain text. Edit a
+Everything about the 3D town, inside and out, lives in this folder as plain text. Edit a
 file, save, and run `./playGame` again: there is nothing to rebuild.
 
 If a line has a mistake, the game skips that line and prints a warning naming
@@ -18,7 +18,8 @@ is at `x + 0.5, y + 0.5`.
 | `zones.txt` | Which area counts as which location, and what `look` says there |
 | `props.txt` | Things standing in the world: headstones, cacti, barrels, the wagon |
 | `sprites/*.txt` | The pixel art for those things, and for your horse |
-| `interiors/<id>.txt` | The inside of a building: walls, stairs, floors, props |
+| `textures/*.txt` | What walls, ground, floors and stairs look like (placeholder art; see `textures/README.md`) |
+| `interiors/<id>.txt` | The inside of a building: walls, stairs, holes, floors, props |
 | `sky.txt` | Sky colour and light through the day and night |
 | `world.txt` | Start time, when the night ends, how fast game time runs |
 
@@ -100,54 +101,78 @@ balconies) comes from `height`: `1.3` = one, `2.0` = two, `2.7` = three.
 Type `enter` at a door and you walk around inside in 3D with the arrow keys,
 just like outside.
 
-- **Stairs and the door.** Walk into stairs to climb them. Walk into the door
-  (or type `leave`) to go back out.
-- **The plain box.** A building with no file here gets a plain room twice the
-  size of its footprint, with the door where the outside door is. Two- and
-  three-storey buildings get one floor per storey, joined by stairs in the
-  back corners.
-- **Customizing.** To change an interior, create `interiors/<id>.txt`, where
-  `<id>` is the building's id from `buildings.txt` (e.g. `saloon.txt`).
-  `hotel.txt` is a full example to copy.
+- **One space.** A building's floors are stacked one storey apart in a single
+  3D space. You walk up a staircase to the floor above (there's no
+  teleporting), and you can look down through holes in the floor.
+- **Leaving.** Walk into the door, or type `leave`.
+- **Default.** A building with no file here gets a plain room twice the size
+  of its footprint, with the door where the outside door is. Two- and
+  three-storey buildings get one floor per storey, with a staircase along the
+  back wall.
+- **Your own layout.** Create `interiors/<id>.txt`, where `<id>` is the
+  building's id from `buildings.txt` (e.g. `saloon.txt`). `hotel.txt` is a
+  full example to copy.
 
 ```
 # Comment lines start with "# " (a hash, then a space).
-floor hotel_lobby          <- a new floor; the room id is optional
+floor hotel_lobby          <- the ground floor; the room id is optional
 ############
-#^.........#               <- ^ stairs up, in the back corner
+#.>>>......#               <- stairs climbing east over three tiles
 #...####...#               <- inner walls are just more #
-#####D######               <- D the door out
-prop barrel 9.5 1.5 yes    <- props for this floor, as in props.txt
+#####D######               <- D: the door out
+prop barrel 9.5 1.5 yes    <- props on this floor, as in props.txt
 
 floor hotel_room           <- the next floor up
 ############
-#v.........#               <- v stairs down: put it where ^ is below
+#.ooo......#               <- o: a hole (the stairs come up through here)
+#.oooo.....#               <- more holes: a gallery over the lobby
 ############
 ```
 
 | Char | Tile |
 |---|---|
-| `#` | wall (rock in the mine, stone in the well, wood everywhere else) |
-| `.` | floor (floorboards; dirt in the mine) |
-| `D` | the door out. Ground floor only; on upper floors it is a wall |
-| `^` | stairs up (a solid staircase you walk into) |
-| `v` | stairs down (a hole with a low railing round it) |
+| `#` | Wall (rock in the mine, stone in the well, wood everywhere else) |
+| `.` | Floor |
+| `D` | The door out. Ground floor only; on upper floors it is a wall |
+| `^` `v` `>` `<` | Stairs climbing north, south, east or west |
+| `o` | A hole in this floor, open to the floor below. On the ground floor it is just floor |
 
-- **Floors.** Each `floor` line starts the next floor up, ground floor
-  first. Floors can be different sizes. Rows can be different lengths; short
-  rows are filled with wall.
+### Stairs
+
+- **A run.** A line of stair tiles pointing the same way is one staircase,
+  and it climbs one whole storey over its length. `>>>` climbs a storey over
+  3 tiles; `>` alone is a steep one-tile ladder of steps. Longer is gentler.
+- **Getting on and off.** Walk on at the low end (west of `>>>`) and step off
+  at the high end. The tile just past the high end, on the floor above, must
+  be floor: that's the landing.
+- **The floor above.** The floor directly over the stairs is cut away
+  automatically, so you don't have to write `o` there (it's fine if you do).
+- **Railings** appear by themselves along every edge of a hole, except at
+  the top of the stairs where you step off.
+- **No falling.** You can't walk into a hole, and you can only step onto
+  stairs from the side near the bottom, where they're less than half a storey
+  high.
+
+### Floors and rooms
+
+- **Stacking.** Each `floor` line starts the next floor up, ground floor
+  first. All floors share the same top-left corner, so tile `3,2` upstairs is
+  directly above tile `3,2` downstairs. Floors can be different sizes;
+  missing tiles are wall.
 - **Rooms.** `floor <room id>` makes that floor a different location for
   `look`, `take` and `drop`. In the example, upstairs is the `hotel_room`.
-  Without a room id, a floor is the room named in `buildings.txt`.
-- **Stairs.** Going up `^` brings you out next to the `v` on the floor above,
-  facing away from it. Going down `v` brings you out next to the `^` below.
-  Put them in the same spot on both floors so it feels right.
+  Without a room id, a floor is the room named in `buildings.txt`. If the
+  room is locked, the stairs won't let you up.
+- **Props.** `x y` count from the top-left of the grid, so `1.5 2.5` is the
+  middle of column 1, row 2. A prop stands on the floor its line is under.
 - **Windows.** Inner walls on the building's front side get windows: bright
   by day, dark at night.
-- **Props.** `x y` count from the top-left of that floor's grid, so `1.5 2.5`
-  is the middle of column 1, row 2.
+- **Looks.** Walls, floors, ceilings and stairs take their look from
+  `textures/` (`inside.txt`, `floor.txt`, `ceiling.txt`, `stairs.txt`).
 - **Mistakes.** If the ground floor has no `D` with floor beside it, the
-  file is skipped with a warning and the plain box is used.
+  file is skipped with a warning and the plain box is used. Stairs with no
+  landing, stairs on the top floor, and doors upstairs also get a warning
+  naming the file and floor.
 
 ---
 
@@ -219,8 +244,24 @@ lamplight. Below 0.6, stars start to come out. The sun crosses the sky from
 start_time 17:30               <- when the game starts
 night_ends 04:00               <- the clock stops here ("You should get some sleep.")
 minutes_per_real_minute 30     <- game minutes that pass per real minute
+pixels quadrant                <- quadrant or half (see below)
+smooth_edges no                <- yes or no (see below)
 ```
 
 Game time runs in real time while you play, whether you move or not: at 30,
 sunset to 04:00 takes about 20 real minutes. Walking and typing commands cost
 no time. `wait` skips an hour, but never past `night_ends`.
+
+### How sharp the picture is
+
+The picture is drawn with block characters, each showing a few pixels in
+two colours.
+
+| Setting | What it does |
+|---|---|
+| `pixels quadrant` | **Default.** Each character shows 2 x 2 pixels (`▘ ▝ ▖ ▗ ▚ ▞` ...), twice the detail across. Sharpest. |
+| `pixels half` | Each character shows 1 x 2 pixels (`▀`). Use this if your terminal font draws the quadrant characters wrongly. |
+| `smooth_edges no` | **Default.** Every pixel is one crisp sample, with no blending. |
+| `smooth_edges yes` | Blends pixels along the edges of walls and props: softer outlines, a little blurrier. |
+
+`./playGame --plain` ignores both and draws with plain characters.

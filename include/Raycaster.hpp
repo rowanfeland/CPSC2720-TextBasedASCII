@@ -19,6 +19,8 @@ const double kHorizonFraction = 0.43;
 const Rgb kSunColour(255, 236, 186);
 /** @brief Colour of the moon disc. */
 const Rgb kMoonColour(230, 230, 214);
+/** @brief Largest supersampling factor renderView accepts. */
+const int kMaxSmoothing = 3;
 
 /** @brief What to draw: the world, where the eye is, and the sky. */
 struct RenderInput {
@@ -26,11 +28,22 @@ struct RenderInput {
   Camera cam;           ///< Eye position and facing.
   double eyeHeight;     ///< 0.5 on foot, higher when riding.
   SkyState sky;         ///< Time-of-day look.
-  bool riding;          ///< Draw the horse's ears, mane and reins at the bottom.
-  bool showHorse;       ///< Draw the horse standing in the world.
-  Point2 horse;         ///< Where the horse stands (when shown).
-  bool indoors;         ///< Draw a ceiling instead of sky, sun and mountains.
-  Rgb ceiling;          ///< Ceiling colour when indoors.
+  bool riding;     ///< Draw the horse's ears, mane and reins at the bottom.
+  bool showHorse;  ///< Draw the horse standing in the world.
+  Point2 horse;    ///< Where the horse stands (when shown).
+  /**
+   * Smoothing: 1 draws one sample per pixel (sharp, jagged edges). 2 draws
+   * the view at twice the size and blends the 2 x 2 blocks that sit on an
+   * edge, so silhouettes are smooth while textures stay sharp. Values above
+   * kMaxSmoothing are clamped.
+   */
+  int smoothing;
+  /**
+   * Shape of one pixel: its height divided by its width. 1 for square
+   * pixels (half-block cells), 2 for quadrant cells, whose pixels are half
+   * a cell wide and half a cell tall.
+   */
+  double pixelAspect;
 
   /** @brief On-foot view of a map from a camera, at sunset. */
   RenderInput(const WorldMap& world, const Camera& camera);

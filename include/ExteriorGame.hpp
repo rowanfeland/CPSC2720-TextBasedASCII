@@ -16,9 +16,9 @@
 #include "GameClock.hpp"
 #include "GameState.hpp"
 #include "Horse.hpp"
-#include "Interior.hpp"
 #include "IKeyInput.hpp"
 #include "IScreen.hpp"
+#include "Interior.hpp"
 #include "Key.hpp"
 #include "Player.hpp"
 #include "TimeSource.hpp"
@@ -85,6 +85,9 @@ class ExteriorGame {
   /** @brief Which floor you are on inside (0 = ground floor). */
   int floor() const;
 
+  /** @brief How high you stand inside, in tiles (0 on the ground floor). */
+  double standingHeight() const;
+
   /**
    * @brief Real clock that drives the game clock (nullptr = time only
    * moves with "wait"). Must outlive the game.
@@ -109,8 +112,8 @@ class ExteriorGame {
  private:
   void walk(double direction);
   void walkInside(double direction);
-  std::string climb(int delta);
-  const WorldMap& here() const;
+  Room* roomOnFloor(int level) const;
+  void changedFloor(int from, int to, double oldX, double oldY, double oldZ);
   void passTime(int minutes);
   std::string waitAnHour();
   std::string enterDoor(const std::string& place);
@@ -142,7 +145,7 @@ class ExteriorGame {
   const BuildingDef* entry_;
   std::map<std::string, Interior> interiors_;
   const Interior* interior_;
-  int floor_;
+  double z_;
   std::string input_;
   std::string message_;
   FrameBuffer previous_;

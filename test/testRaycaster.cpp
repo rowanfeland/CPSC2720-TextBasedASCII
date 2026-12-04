@@ -1,8 +1,10 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <sstream>
+#include <string>
 #include <vector>
 
 #include "Camera.hpp"
@@ -23,8 +25,9 @@ WorldMap mapFrom(const char* tiles) {
   WorldMap map;
   std::ostringstream warn;
   parseTownMap(tiles, map);
-  parseBuildings("a shed \"SHED\" 1.2 planks 150,90,60 230,220,190 3,4 S shed\n",
-                 map, warn);
+  parseBuildings(
+      "a shed \"SHED\" 1.2 planks 150,90,60 230,220,190 3,4 S shed\n", map,
+      warn);
   return map;
 }
 
@@ -192,7 +195,8 @@ WorldMap mapWithPost(const char* tiles) {
 
 TEST(RaycasterTest, SpriteVisible) {
   WorldMap map = mapWithPost("......\n......\n......\n......\n......\n");
-  RenderInput in(map, Camera(3.5, 4.5, -kPi / 2));  // 3 tiles south, facing north
+  RenderInput in(map,
+                 Camera(3.5, 4.5, -kPi / 2));  // 3 tiles south, facing north
   in.sky = daySky();
   FrameBuffer fb(80, 40);
   std::vector<double> depth;
@@ -336,7 +340,8 @@ TEST(WallTexturesTest, WindowsOnEveryStorey) {
   }
   const BuildingDef two = tallShed(2.0, false);
   const double thirdMid = 0.38 + kStoreyHeight * 2 + 0.2;
-  EXPECT_FALSE(wallTexel(two, 2.5, thirdMid, true, false, glows) == kGlassColour);
+  EXPECT_FALSE(wallTexel(two, 2.5, thirdMid, true, false, glows) ==
+               kGlassColour);
 }
 
 TEST(WallTexturesTest, StoreysAndBalconyHeights) {
@@ -352,10 +357,10 @@ TEST(WallTexturesTest, StoreysAndBalconyHeights) {
 
 TEST(WallTexturesTest, RailingHasPostsTopRailAndGaps) {
   Rgb c;
-  EXPECT_TRUE(railTexel(0.01, 0.1, c));   // a post
+  EXPECT_TRUE(railTexel(0.01, 0.1, c));  // a post
   EXPECT_TRUE(c == kRailColour);
-  EXPECT_TRUE(railTexel(0.5, kRailHeight - 0.02, c));  // top rail
-  EXPECT_FALSE(railTexel(0.1, 0.1, c));   // gap between posts
+  EXPECT_TRUE(railTexel(0.5, kRailHeight - 0.02, c));   // top rail
+  EXPECT_FALSE(railTexel(0.1, 0.1, c));                 // gap between posts
   EXPECT_FALSE(railTexel(0.05, kRailHeight + 0.1, c));  // above the railing
   EXPECT_FALSE(railTexel(0.05, -0.1, c));
 }
@@ -364,14 +369,16 @@ TEST(WallTexturesTest, InsideStyles) {
   BuildingDef b = tallShed(kRoomHeight, false);
   bool glows = false;
   b.style = "inside";
-  // Front wall (facade) has windows on even cells: bright by day, dark at night.
+  // Front wall (facade) has windows on even cells: bright by day, dark at
+  // night.
   const Rgb day = wallTexel(b, 2.5, 0.6, true, false, glows);
   EXPECT_TRUE(glows);
   const Rgb night = wallTexel(b, 2.5, 0.6, true, true, glows);
   EXPECT_FALSE(glows);
   EXPECT_GT(day.r, night.r);
   EXPECT_FALSE(wallTexel(b, 3.5, 0.6, true, false, glows) == day);  // odd cell
-  EXPECT_FALSE(wallTexel(b, 2.5, 0.6, false, false, glows) == day);  // side wall
+  EXPECT_FALSE(wallTexel(b, 2.5, 0.6, false, false, glows) ==
+               day);                             // side wall
   wallTexel(b, 2.5, 0.2, false, false, glows);   // wainscot
   wallTexel(b, 2.5, 0.02, false, false, glows);  // skirting
   b.style = "inside_door";
@@ -379,21 +386,20 @@ TEST(WallTexturesTest, InsideStyles) {
   EXPECT_FALSE(door == wallTexel(b, 2.05, 0.4, false, false, glows));
   wallTexel(b, 2.68, 0.42, false, false, glows);  // knob
   wallTexel(b, 2.5, 0.95, false, false, glows);   // wall above the door
-  b.style = "stairs_up";
-  const Rgb tread = wallTexel(b, 2.5, 0.11, false, false, glows);
-  const Rgb riser = wallTexel(b, 2.5, 0.05, false, false, glows);
-  EXPECT_FALSE(tread == riser);
-  EXPECT_TRUE(wallTexel(b, 2.02, 0.5, false, false, glows) == kRailColour);
-  EXPECT_TRUE(wallTexel(b, 2.98, 0.5, false, false, glows) == kRailColour);
-  b.style = "stairs_down";
-  EXPECT_TRUE(wallTexel(b, 2.5, kBannisterHeight - 0.02, false, false, glows) ==
-              kRailColour);
-  EXPECT_FALSE(wallTexel(b, 2.5, 0.1, false, false, glows) == kRailColour);
+  // With a texture, inside walls and the wall around the door use it.
+  Sprite plain;
+  std::string why;
+  ASSERT_TRUE(parseSprite("size 1 1\nA = 9 9 9\nA\n", plain, why));
+  EXPECT_TRUE(wallTexel(b, 2.5, 0.95, false, false, glows, &plain) ==
+              Rgb(9, 9, 9));
+  b.style = "inside";
+  EXPECT_TRUE(wallTexel(b, 3.5, 0.2, false, false, glows, &plain) ==
+              Rgb(9, 9, 9));
 }
 
 TEST(WallTexturesTest, EveryStyleProducesColour) {
   const char* styles[] = {"planks", "adobe", "barn", "church", "saloon",
-                          "mine", "well", "rock", "fence", "unknown"};
+                          "mine",   "well",  "rock", "fence",  "unknown"};
   for (const char* style : styles) {
     BuildingDef b;
     b.letter = 'a';
@@ -413,26 +419,11 @@ TEST(WallTexturesTest, EveryStyleProducesColour) {
   SUCCEED();
 }
 
-TEST(RaycasterTest, IndoorsHasCeilingNotSky) {
-  WorldMap map = mapFrom("######\n#::::#\n#::::#\n######\n");
-  RenderInput in(map, Camera(1.5, 1.5, 0.0));
-  in.sky = daySky();
-  in.indoors = true;
-  FrameBuffer fb(80, 40);
-  std::vector<double> depth;
-  renderView(in, fb, depth);
-  EXPECT_FALSE(fb.get(40, 0) == in.sky.top);
-  EXPECT_LT(depth[40], 1e6);  // the ceiling sets depth
-  // The far wall still shows across the horizon.
-  const int row = static_cast<int>(40 * kHorizonFraction);
-  EXPECT_LT(depth[static_cast<std::size_t>(row) * 80 + 40], 5.0);
-}
-
 TEST(RaycasterTest, PorchRoofOverheadAndRailingAhead) {
   WorldMap map = mapFrom("..........\n..........\n..........\n");
   const Overhang roof = {0.88, 0.06, false};
   const Overhang balcony = {0.88, 0.06, true};
-  map.addOverhang(2, 1, roof);   // over the viewer and on ahead
+  map.addOverhang(2, 1, roof);  // over the viewer and on ahead
   map.addOverhang(3, 1, roof);
   map.addOverhang(4, 1, roof);
   map.addOverhang(5, 1, balcony);
@@ -473,4 +464,134 @@ TEST(RaycasterTest, EyeAboveSlabSeesItsTop) {
     seen = seen || (d > 1.4 && d < 2.6);
   }
   EXPECT_TRUE(seen);
+}
+
+TEST(RaycasterTest, SmoothingBlendsEdgesAndKeepsTexturesSharp) {
+  WorldMap map = mapFrom("......\n......\n..@...\n....a.\n");
+  RenderInput sharp(map, Camera(1.2, 2.2, 0.4));
+  sharp.sky = daySky();
+  FrameBuffer big(80, 40);
+  std::vector<double> bigDepth;
+  renderView(sharp, big, bigDepth);
+
+  RenderInput smooth = sharp;
+  smooth.smoothing = 2;
+  FrameBuffer small(40, 20);
+  std::vector<double> depth;
+  renderView(smooth, small, depth);
+  ASSERT_EQ(800u, depth.size());
+  int blended = 0;
+  int crisp = 0;
+  for (int y = 0; y < 20; ++y) {
+    for (int x = 0; x < 40; ++x) {
+      int r = 0;
+      double nearest = 1e18;
+      double farthest = 0;
+      for (int k = 0; k < 4; ++k) {
+        r += big.get(2 * x + k % 2, 2 * y + k / 2).r;
+        const double d = bigDepth[(2 * y + k / 2) * 80 + 2 * x + k % 2];
+        nearest = std::min(nearest, d);
+        farthest = std::max(farthest, d);
+      }
+      EXPECT_DOUBLE_EQ(nearest, depth[y * 40 + x]);
+      const bool open = farthest >= 1e9;
+      const bool edge =
+          open ? nearest < 1e9 : farthest - nearest > 0.08 * nearest + 0.02;
+      if (edge) {
+        EXPECT_EQ((r + 2) / 4, small.get(x, y).r) << x << "," << y;
+        ++blended;
+      } else {
+        EXPECT_TRUE(small.get(x, y) == big.get(2 * x + 1, 2 * y + 1))
+            << x << "," << y;
+        crisp += nearest < 1e9 ? 1 : 0;
+      }
+    }
+  }
+  EXPECT_GT(blended, 0);  // silhouette pixels are blended
+  EXPECT_GT(crisp, 0);    // wall texture inside stays one sharp sample
+}
+
+TEST(RaycasterTest, SmoothingIsClamped) {
+  WorldMap map = mapFrom("......\n......\n..@...\n....a.\n");
+  RenderInput in(map, Camera(1.2, 2.2, 0.4));
+  in.sky = daySky();
+  FrameBuffer a(30, 16);
+  FrameBuffer b(30, 16);
+  std::vector<double> depth;
+  in.smoothing = 0;
+  renderView(in, a, depth);
+  in.smoothing = 1;
+  renderView(in, b, depth);
+  EXPECT_TRUE(a.get(15, 8) == b.get(15, 8));
+  in.smoothing = 99;
+  renderView(in, a, depth);
+  in.smoothing = kMaxSmoothing;
+  renderView(in, b, depth);
+  for (int y = 0; y < 16; ++y) {
+    for (int x = 0; x < 30; ++x) {
+      EXPECT_TRUE(a.get(x, y) == b.get(x, y));
+    }
+  }
+}
+
+TEST(RaycasterTest, SmoothedStarsStayBright) {
+  WorldMap map = mapFrom("......\n......\n..@...\n......\n");
+  RenderInput in(map, Camera(2.5, 2.5, 0.0));
+  in.sky = daySky();
+  in.sky.top = Rgb(0, 0, 0);
+  in.sky.horizon = Rgb(0, 0, 0);
+  in.sky.stars = 1.0;
+  in.smoothing = 2;
+  FrameBuffer fb(120, 60);
+  std::vector<double> depth;
+  renderView(in, fb, depth);
+  int brightest = 0;
+  for (int y = 0; y < 20; ++y) {
+    for (int x = 0; x < 120; ++x) {
+      brightest = std::max(brightest, static_cast<int>(fb.get(x, y).r));
+    }
+  }
+  EXPECT_GT(brightest, 200);  // a whole output pixel, not a faint quarter
+}
+
+TEST(RaycasterTest, TallPixelsKeepTheSameShape) {
+  // A frame twice as wide with pixels twice as tall shows the same scene:
+  // each square-pixel column matches every other tall-pixel column.
+  WorldMap map = mapFrom("......\n......\n..@...\n....a.\n");
+  RenderInput square(map, Camera(1.2, 2.2, 0.4));
+  square.sky = daySky();
+  FrameBuffer a(40, 30);
+  std::vector<double> depthA;
+  renderView(square, a, depthA);
+  RenderInput tall = square;
+  tall.pixelAspect = 2.0;
+  FrameBuffer b(80, 30);
+  std::vector<double> depthB;
+  renderView(tall, b, depthB);
+  int same = 0;
+  for (int y = 0; y < 30; ++y) {
+    for (int x = 0; x < 40; ++x) {
+      same += distance(a.get(x, y), b.get(2 * x, y)) < 30 ? 1 : 0;
+    }
+  }
+  EXPECT_GT(same, 1100);  // nearly all of 1200
+}
+
+TEST(RaycasterTest, TallPixelsSunAndRiding) {
+  WorldMap map = mapFrom("......\n......\n..@...\n......\n");
+  RenderInput in(map, Camera(2.5, 2.5, kPi));
+  in.sky = SkyState();  // sun low in the west, which we face
+  in.riding = true;
+  in.pixelAspect = 2.0;
+  FrameBuffer fb(160, 40);
+  std::vector<double> depth;
+  renderView(in, fb, depth);
+  bool sun = false;
+  for (int y = 0; y < 17; ++y) {
+    for (int x = 0; x < 160; ++x) {
+      sun = sun || fb.get(x, y) == kSunColour;
+    }
+  }
+  EXPECT_TRUE(sun);
+  EXPECT_FALSE(fb.get(80, 39) == in.sky.horizon);  // the horse's neck
 }

@@ -58,9 +58,13 @@ void validateWorld(WorldMap& map, std::ostream& warn);
  */
 void addPorches(WorldMap& map);
 
+/** @brief Records each building's front-wall span so its sign can be lettered.
+ */
+void measureSigns(WorldMap& map);
+
 /**
  * @brief Loads town.map, buildings.txt, zones.txt, props.txt and every .txt
- * file in the sprites folder.
+ * file in the sprites and textures folders.
  * Falls back to defaultWorld() (with a warning naming the folder) if
  * town.map is missing or empty.
  */
