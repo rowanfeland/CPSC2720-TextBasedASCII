@@ -6,6 +6,10 @@
 #include <string>
 #include <vector>
 
+#include "DarkRoom.hpp"
+#include "HazardRoom.hpp"
+#include "LockedRoom.hpp"
+#include "LoopRoom.hpp"
 #include "Room.hpp"
 #include "StandardRoom.hpp"
 #include "World.hpp"
@@ -32,9 +36,13 @@ TEST(WorldBuilderTest, EighteenRooms) {
   EXPECT_EQ(18, world->roomCount());
 }
 
-TEST(WorldBuilderTest, AllStandardRoomsForNow) {
+TEST(WorldBuilderTest, TypeCounts) {
   std::unique_ptr<World> world = WorldBuilder::build();
-  EXPECT_EQ(18, countType<StandardRoom>(*world));
+  EXPECT_EQ(10, countType<StandardRoom>(*world));
+  EXPECT_EQ(3, countType<DarkRoom>(*world));
+  EXPECT_EQ(1, countType<LockedRoom>(*world));
+  EXPECT_EQ(3, countType<HazardRoom>(*world));
+  EXPECT_EQ(1, countType<LoopRoom>(*world));
 }
 
 TEST(WorldBuilderTest, AllReachableAndReturnable) {
@@ -74,6 +82,14 @@ TEST(WorldBuilderTest, TinCupInSaloon) {
   Room* saloon = world->getRoom("saloon");
   ASSERT_NE(nullptr, saloon);
   EXPECT_NE(nullptr, saloon->findItem("cup"));
+}
+
+TEST(WorldBuilderTest, EvidenceRoomEnterable) {
+  std::unique_ptr<World> world = WorldBuilder::build();
+  Room* evidence = world->getRoom("evidence_room");
+  ASSERT_NE(nullptr, evidence);
+  std::string why;
+  EXPECT_TRUE(evidence->canEnter(&why));
 }
 
 TEST(WorldBuilderTest, StartIsDesertRoad) {

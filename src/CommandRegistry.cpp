@@ -7,6 +7,7 @@
 
 #include "Command.hpp"
 #include "Commands.hpp"
+#include "LookCommand.hpp"
 #include "TextUtil.hpp"
 
 CommandRegistry::CommandRegistry() {}
@@ -53,6 +54,8 @@ std::string CommandRegistry::helpText() const {
 
 void CommandRegistry::registerDefaults(CommandRegistry* registry) {
   registry->registerCommand("go", std::unique_ptr<Command>(new GoCommand()));
+  registry->registerCommand("look",
+                            std::unique_ptr<Command>(new LookCommand()));
   registry->registerCommand(
       "help", std::unique_ptr<Command>(new HelpCommand(*registry)));
   registry->registerCommand("quit",
