@@ -51,7 +51,8 @@ TEST(TerminalPainterTest, DiffOnlyChanged) {
 TEST(TerminalPainterTest, DiffSizeChangeRepaintsAll) {
   FrameBuffer a(2, 2);
   FrameBuffer b(3, 2);
-  EXPECT_EQ(TerminalPainter::paintFull(b, 1), TerminalPainter::paintDiff(a, b, 1));
+  EXPECT_EQ(TerminalPainter::paintFull(b, 1),
+            TerminalPainter::paintDiff(a, b, 1));
 }
 
 TEST(TerminalPainterTest, PlainNoEscapes) {
@@ -94,28 +95,34 @@ TEST(TerminalPainterTest, QuadCellPicksTheBestSplit) {
   Rgb bg;
   // Left column red, right column blue: the left-half block.
   const Rgb left[4] = {red, blue, red, blue};
-  EXPECT_EQ(std::string("\xE2\x96\x8C"), TerminalPainter::quadCell(left, fg, bg));
+  EXPECT_EQ(std::string("\xE2\x96\x8C"),
+            TerminalPainter::quadCell(left, fg, bg));
   EXPECT_TRUE(fg == red);
   EXPECT_TRUE(bg == blue);
   // Only the top-left differs: the top-left quadrant.
   const Rgb corner[4] = {red, blue, blue, blue};
-  EXPECT_EQ(std::string("\xE2\x96\x98"), TerminalPainter::quadCell(corner, fg, bg));
+  EXPECT_EQ(std::string("\xE2\x96\x98"),
+            TerminalPainter::quadCell(corner, fg, bg));
   // Diagonal.
   const Rgb diag[4] = {red, blue, blue, red};
-  EXPECT_EQ(std::string("\xE2\x96\x9A"), TerminalPainter::quadCell(diag, fg, bg));
+  EXPECT_EQ(std::string("\xE2\x96\x9A"),
+            TerminalPainter::quadCell(diag, fg, bg));
   // Top-left is always the inked colour, so "all but top-left" inverts.
   const Rgb three[4] = {blue, red, red, red};
-  EXPECT_EQ(std::string("\xE2\x96\x98"), TerminalPainter::quadCell(three, fg, bg));
+  EXPECT_EQ(std::string("\xE2\x96\x98"),
+            TerminalPainter::quadCell(three, fg, bg));
   EXPECT_TRUE(fg == blue);
   EXPECT_TRUE(bg == red);
   // One colour: a full block.
   const Rgb flat[4] = {red, red, red, red};
-  EXPECT_EQ(std::string("\xE2\x96\x88"), TerminalPainter::quadCell(flat, fg, bg));
+  EXPECT_EQ(std::string("\xE2\x96\x88"),
+            TerminalPainter::quadCell(flat, fg, bg));
   EXPECT_TRUE(fg == red);
   // Three colours: the two nearest share a side.
   const Rgb mixed[4] = {Rgb(0, 0, 0), Rgb(10, 10, 10), Rgb(250, 250, 250),
                         Rgb(240, 240, 240)};
-  EXPECT_EQ(std::string("\xE2\x96\x80"), TerminalPainter::quadCell(mixed, fg, bg));
+  EXPECT_EQ(std::string("\xE2\x96\x80"),
+            TerminalPainter::quadCell(mixed, fg, bg));
   EXPECT_TRUE(fg == Rgb(5, 5, 5));
 }
 
@@ -126,7 +133,8 @@ TEST(TerminalPainterTest, QuadPaintsOneCellPerTwoColumns) {
   const std::string out = TerminalPainter::paintQuadFull(f, 3);
   EXPECT_NE(std::string::npos, out.find("\033[3;1H"));
   EXPECT_NE(std::string::npos, out.find("\xE2\x96\x88"));  // first cell is flat
-  EXPECT_NE(std::string::npos, out.find("\xE2\x96\x98"));  // second: top-left red
+  EXPECT_NE(std::string::npos,
+            out.find("\xE2\x96\x98"));  // second: top-left red
   EXPECT_NE(std::string::npos, out.find("\033[38;2;200;0;0m"));
 }
 
@@ -141,7 +149,8 @@ TEST(TerminalPainterTest, QuadDiffOnlyChangedCells) {
   EXPECT_EQ(std::string::npos, out.find("\033[1;1H"));
   // A size change repaints everything.
   FrameBuffer c(6, 4);
-  EXPECT_NE(std::string::npos, TerminalPainter::paintQuadDiff(a, c, 1).find("\033[1;1H"));
+  EXPECT_NE(std::string::npos,
+            TerminalPainter::paintQuadDiff(a, c, 1).find("\033[1;1H"));
 }
 
 TEST(TerminalPainterTest, QuadSkipsRepeatedColours) {
@@ -152,8 +161,8 @@ TEST(TerminalPainterTest, QuadSkipsRepeatedColours) {
   }
   const std::string out = TerminalPainter::paintQuadFull(f, 1);
   std::string::size_type count = 0;
-  for (std::string::size_type at = out.find("38;2;200;100;0"); at != std::string::npos;
-       at = out.find("38;2;200;100;0", at + 1)) {
+  for (std::string::size_type at = out.find("38;2;200;100;0");
+       at != std::string::npos; at = out.find("38;2;200;100;0", at + 1)) {
     ++count;
   }
   EXPECT_EQ(1u, count);

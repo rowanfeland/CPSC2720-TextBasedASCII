@@ -17,7 +17,8 @@ struct ParsedCommand {
   bool isEmpty() const;
 };
 
-/** @brief Turns a typed line into a ParsedCommand. Ignores case and extra spaces. */
+/** @brief Turns a typed line into a ParsedCommand. Ignores case and extra
+ * spaces. */
 class CommandParser {
  public:
   /** @brief Parses one line of player input. */

@@ -55,11 +55,22 @@ void appendCells(std::string& out, const FrameBuffer& f, int row, int from,
 
 // Quadrant characters by mask: bit 0 top-left, 1 top-right, 2 bottom-left,
 // 3 bottom-right (the inked, foreground quadrants).
-const char* const kQuadrants[16] = {
-    " ",            "\xE2\x96\x98", "\xE2\x96\x9D", "\xE2\x96\x80",
-    "\xE2\x96\x96", "\xE2\x96\x8C", "\xE2\x96\x9E", "\xE2\x96\x9B",
-    "\xE2\x96\x97", "\xE2\x96\x9A", "\xE2\x96\x90", "\xE2\x96\x9C",
-    "\xE2\x96\x84", "\xE2\x96\x99", "\xE2\x96\x9F", "\xE2\x96\x88"};
+const char* const kQuadrants[16] = {" ",
+                                    "\xE2\x96\x98",
+                                    "\xE2\x96\x9D",
+                                    "\xE2\x96\x80",
+                                    "\xE2\x96\x96",
+                                    "\xE2\x96\x8C",
+                                    "\xE2\x96\x9E",
+                                    "\xE2\x96\x9B",
+                                    "\xE2\x96\x97",
+                                    "\xE2\x96\x9A",
+                                    "\xE2\x96\x90",
+                                    "\xE2\x96\x9C",
+                                    "\xE2\x96\x84",
+                                    "\xE2\x96\x99",
+                                    "\xE2\x96\x9F",
+                                    "\xE2\x96\x88"};
 
 int distance2(const Rgb& a, const Rgb& b) {
   const int dr = a.r - b.r;
@@ -158,7 +169,8 @@ const char* TerminalPainter::quadCell(const Rgb px[4], Rgb& fg, Rgb& bg) {
   return kQuadrants[bestMask];
 }
 
-std::string TerminalPainter::paintQuadFull(const FrameBuffer& frame, int topRow) {
+std::string TerminalPainter::paintQuadFull(const FrameBuffer& frame,
+                                           int topRow) {
   std::string out;
   for (int row = 0; row < cellRows(frame); ++row) {
     out += moveTo(topRow + row, 1);

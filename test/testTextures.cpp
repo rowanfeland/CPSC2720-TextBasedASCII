@@ -14,13 +14,14 @@ namespace {
 Sprite twoByTwo() {
   Sprite t;
   std::string why;
-  parseSprite("size 1.0 1.0\n"
-              "A = 10 20 30\n"
-              "B = base 0.5\n"
-              "C = trim 1.0\n"
-              "AB\n"
-              "C.\n",
-              t, why);
+  parseSprite(
+      "size 1.0 1.0\n"
+      "A = 10 20 30\n"
+      "B = base 0.5\n"
+      "C = trim 1.0\n"
+      "AB\n"
+      "C.\n",
+      t, why);
   return t;
 }
 
@@ -80,16 +81,19 @@ TEST(TextureTest, WallUsesTextureUnderDoorsAndWindows) {
   BuildingDef b = shed();
   bool glows = false;
   // A side wall is all texture.
-  EXPECT_TRUE(wallTexel(b, 0.25, 0.75, false, false, glows, &t) == Rgb(10, 20, 30));
+  EXPECT_TRUE(wallTexel(b, 0.25, 0.75, false, false, glows, &t) ==
+              Rgb(10, 20, 30));
   // A see-through texture pixel falls back to the built-in look.
-  EXPECT_FALSE(wallTexel(b, 0.75, 0.25, false, false, glows, &t) == Rgb(10, 20, 30));
+  EXPECT_FALSE(wallTexel(b, 0.75, 0.25, false, false, glows, &t) ==
+               Rgb(10, 20, 30));
   // Rock and fence use their texture too.
   EXPECT_TRUE(wallTexel(rockWall(), 0.25, 0.75, false, false, glows, &t) ==
               Rgb(10, 20, 30));
   EXPECT_TRUE(wallTexel(fenceWall(), 0.25, 0.75, true, false, glows, &t) ==
               Rgb(10, 20, 30));
   b.style = "mine";
-  EXPECT_TRUE(wallTexel(b, 0.25, 0.75, false, false, glows, &t) == Rgb(10, 20, 30));
+  EXPECT_TRUE(wallTexel(b, 0.25, 0.75, false, false, glows, &t) ==
+              Rgb(10, 20, 30));
   EXPECT_EQ("rock", textureName("mine"));
   EXPECT_EQ("planks", textureName("planks"));
 }
@@ -125,7 +129,8 @@ TEST(TextureTest, SignSpellsTheLabel) {
   b.label = "";
   int blank = 0;
   for (double u = 0.01; u < 4; u += 0.05) {
-    blank += wallTexel(b, u, b.height - 0.25, true, false, glows) == ink ? 1 : 0;
+    blank +=
+        wallTexel(b, u, b.height - 0.25, true, false, glows) == ink ? 1 : 0;
   }
   EXPECT_EQ(0, blank);
   // North-facing signs are mirrored so they read left to right from outside.
@@ -158,10 +163,10 @@ TEST(TextureTest, ShippedTexturesLoadAndSignsAreMeasured) {
   std::ostringstream warn;
   const WorldMap map = loadWorld("data/world", warn);
   EXPECT_EQ("", warn.str());
-  const char* names[] = {"planks", "saloon", "adobe", "barn", "church", "rock",
-                         "well", "fence", "sand", "street", "boardwalk",
-                         "grass", "salt", "inside", "floor", "ceiling",
-                         "stairs"};
+  const char* names[] = {"planks",    "saloon", "adobe", "barn",   "church",
+                         "rock",      "well",   "fence", "sand",   "street",
+                         "boardwalk", "grass",  "salt",  "inside", "floor",
+                         "ceiling",   "stairs"};
   for (const char* n : names) {
     EXPECT_NE(nullptr, map.texture(n)) << n;
   }

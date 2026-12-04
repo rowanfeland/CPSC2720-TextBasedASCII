@@ -9,7 +9,8 @@
 
 #include "World.hpp"
 
-/** @brief Creates the whole world: rooms, types, exits, items and start room. */
+/** @brief Creates the whole world: rooms, types, exits, items and start room.
+ */
 class WorldBuilder {
  public:
   /**

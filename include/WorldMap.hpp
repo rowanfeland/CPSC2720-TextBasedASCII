@@ -39,8 +39,9 @@ struct BuildingDef {
   int doorX = 0;       ///< Tile just outside the door.
   int doorY = 0;       ///< Tile just outside the door.
   char facing = 'S';   ///< Front wall faces 'N', 'S', 'E' or 'W'.
-  bool balcony = false;  ///< Railed balcony over the boardwalk, each upper storey.
-  bool porch = false;    ///< Porch roof on posts over the boardwalk.
+  bool balcony =
+      false;  ///< Railed balcony over the boardwalk, each upper storey.
+  bool porch = false;     ///< Porch roof on posts over the boardwalk.
   double signStart = 0;   ///< Where the front wall starts (u, in tiles).
   double signLength = 0;  ///< Front wall length; 0 = no lettering on the sign.
 };
@@ -68,13 +69,14 @@ struct Prop {
 
 /** @brief Settings from world.txt: start time, night end, clock speed. */
 struct WorldSettings {
-  int startMinutes;              ///< When the game starts (minute of day).
-  int nightEndsMinutes;          ///< The clock stops here (minute of day).
-  double minutesPerRealMinute;   ///< Game minutes per real minute.
-  bool quadrantPixels;           ///< 2 x 2 pixels per cell (false: 1 x 2).
-  bool smoothEdges;              ///< Blend pixels on the edges of things.
+  int startMinutes;             ///< When the game starts (minute of day).
+  int nightEndsMinutes;         ///< The clock stops here (minute of day).
+  double minutesPerRealMinute;  ///< Game minutes per real minute.
+  bool quadrantPixels;          ///< 2 x 2 pixels per cell (false: 1 x 2).
+  bool smoothEdges;             ///< Blend pixels on the edges of things.
 
-  /** @brief Defaults: 17:30 start, stop at 04:00, 30x speed, sharp quadrants. */
+  /** @brief Defaults: 17:30 start, stop at 04:00, 30x speed, sharp quadrants.
+   */
   WorldSettings()
       : startMinutes(17 * 60 + 30),
         nightEndsMinutes(4 * 60),
@@ -191,7 +193,8 @@ class WorldMap {
   /** @brief Hangs a slab over tile (x, y). Ignored off the map. */
   void addOverhang(int x, int y, const Overhang& o);
 
-  /** @brief Slabs over tile (x, y); empty off the map or where there are none. */
+  /** @brief Slabs over tile (x, y); empty off the map or where there are none.
+   */
   const std::vector<Overhang>& overhangsAt(int x, int y) const;
 
  private:

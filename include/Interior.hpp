@@ -108,7 +108,8 @@ class Interior {
   const BuildingDef& building() const;
 
   /** @brief Builds the floors from character grids (used by the parser). */
-  void build(const BuildingDef& b, const std::vector<std::vector<std::string> >& grids,
+  void build(const BuildingDef& b,
+             const std::vector<std::vector<std::string> >& grids,
              const std::vector<std::string>& rooms, std::ostream& warn,
              const std::string& name);
 
@@ -152,8 +153,8 @@ std::string defaultInteriorText(const BuildingDef& b, const Rect& footprint);
  *         has no door with floor beside it.
  */
 bool parseInterior(const std::string& text, const BuildingDef& b,
-                   const WorldMap& town, const std::string& name,
-                   Interior& out, std::ostream& warn);
+                   const WorldMap& town, const std::string& name, Interior& out,
+                   std::ostream& warn);
 
 /** @brief The plain box for b, sized from its footprint on town. */
 Interior defaultInterior(const BuildingDef& b, const WorldMap& town);

@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+
 #include "Canvas.hpp"
 
 TEST(CanvasTest, StartsFilled) {

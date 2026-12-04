@@ -22,11 +22,11 @@ struct Tint {
  * palette letters; '.' and any letter missing from the palette are see-through.
  */
 struct Sprite {
-  double width;                ///< Width in tiles.
-  double height;               ///< Height in tiles.
-  std::vector<std::string> rows;   ///< Pixel rows, all the same length.
-  std::map<char, Rgb> palette;     ///< Letter to colour.
-  std::map<char, Tint> tints;      ///< Letters that take the building's colour.
+  double width;                   ///< Width in tiles.
+  double height;                  ///< Height in tiles.
+  std::vector<std::string> rows;  ///< Pixel rows, all the same length.
+  std::map<char, Rgb> palette;    ///< Letter to colour.
+  std::map<char, Tint> tints;     ///< Letters that take the building's colour.
 
   /** @brief An empty 0 x 0 sprite. */
   Sprite();

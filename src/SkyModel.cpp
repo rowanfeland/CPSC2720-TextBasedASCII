@@ -135,13 +135,15 @@ SkyState SkyModel::sample(int minute) const {
     }
   }
   const std::size_t b = (a + 1) % keys_.size();
-  int span = (keys_[b].minute - keys_[a].minute + kMinutesPerDay) % kMinutesPerDay;
+  int span =
+      (keys_[b].minute - keys_[a].minute + kMinutesPerDay) % kMinutesPerDay;
   if (span == 0) {
     span = kMinutesPerDay;
   }
-  const double t = static_cast<double>(
-                       (minute - keys_[a].minute + kMinutesPerDay) % kMinutesPerDay) /
-                   span;
+  const double t =
+      static_cast<double>((minute - keys_[a].minute + kMinutesPerDay) %
+                          kMinutesPerDay) /
+      span;
 
   SkyState s;
   s.top = mix(keys_[a].top, keys_[b].top, t);
@@ -149,20 +151,22 @@ SkyState SkyModel::sample(int minute) const {
   s.light = keys_[a].light + (keys_[b].light - keys_[a].light) * t;
   s.sunVisible = true;
   if (minute >= kSunrise && minute < kSunset) {
-    const double p = static_cast<double>(minute - kSunrise) / (kSunset - kSunrise);
+    const double p =
+        static_cast<double>(minute - kSunrise) / (kSunset - kSunrise);
     s.moon = false;
     s.sunAzimuth = p * kPi;
     s.sunElevation = std::sin(p * kPi) * 0.95;
   } else {
     const int night = kMinutesPerDay - (kSunset - kSunrise);
-    const double q = static_cast<double>(
-                         (minute - kSunset + kMinutesPerDay) % kMinutesPerDay) /
+    const double q = static_cast<double>((minute - kSunset + kMinutesPerDay) %
+                                         kMinutesPerDay) /
                      night;
     s.moon = true;
     s.sunAzimuth = q * kPi;
     s.sunElevation = std::sin(q * kPi) * 0.8;
   }
-  s.stars = std::min(1.0, std::max(0.0, (kStarsStartBelow - s.light) /
-                                            (kStarsStartBelow - kStarsFullBelow)));
+  s.stars =
+      std::min(1.0, std::max(0.0, (kStarsStartBelow - s.light) /
+                                      (kStarsStartBelow - kStarsFullBelow)));
   return s;
 }

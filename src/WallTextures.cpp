@@ -21,8 +21,8 @@ const Rgb kSignInk(52, 34, 24);
 const Rgb kBeam(60, 40, 25);
 const double kWindowBottom = 0.38;  // ground-floor window, from the ground
 const double kWindowTop = 0.8;
-const double kSignSpace = 0.4;      // wall kept clear for the sign
-const double kBalconyDrop = 0.2;    // balcony floor sits this far below a window
+const double kSignSpace = 0.4;    // wall kept clear for the sign
+const double kBalconyDrop = 0.2;  // balcony floor sits this far below a window
 
 /** True if storey s has room for its row of windows. */
 bool storeyFits(const BuildingDef& b, int s) {
@@ -163,21 +163,24 @@ Rgb signTexel(const BuildingDef& b, double u, double v) {
   if (b.signLength <= 0 || n == 0) {
     return kSignBoard;
   }
-  const double pixH = (kSignBottom - kSignTop) / 7;  // 5 rows + a margin each side
-  const double pixW = std::min(pixH * 1.6, kSignMaxFill * b.signLength / (n * 4 - 1));
+  const double pixH =
+      (kSignBottom - kSignTop) / 7;  // 5 rows + a margin each side
+  const double pixW =
+      std::min(pixH * 1.6, kSignMaxFill * b.signLength / (n * 4 - 1));
   const double textWidth = (n * 4 - 1) * pixW;
   double along = u - b.signStart;
   if (b.facing == 'N' || b.facing == 'E') {
     along = b.signLength - along;  // read left to right from the street
   }
   const double x = along - (b.signLength - textWidth) / 2;
-  const int row = static_cast<int>(std::floor((b.height - kSignTop - v) / pixH)) - 1;
+  const int row =
+      static_cast<int>(std::floor((b.height - kSignTop - v) / pixH)) - 1;
   if (x < 0 || x >= textWidth || row < 0 || row > 4) {
     return kSignBoard;
   }
   const int cell = static_cast<int>(x / pixW);
-  return fontInk(b.label[static_cast<std::string::size_type>(cell / 4)], cell % 4,
-                 row)
+  return fontInk(b.label[static_cast<std::string::size_type>(cell / 4)],
+                 cell % 4, row)
              ? kSignInk
              : kSignBoard;
 }
@@ -204,8 +207,8 @@ Rgb doorTexel(const BuildingDef& b, double fu, double v) {
   if (b.style == "barn") {
     const double across = (fu - 0.22) / 0.56;
     const double up = v / 0.82;
-    const bool brace = std::fabs(across - up) < 0.06 ||
-                       std::fabs(across - (1 - up)) < 0.06;
+    const bool brace =
+        std::fabs(across - up) < 0.06 || std::fabs(across - (1 - up)) < 0.06;
     return brace ? b.trim : Rgb(120, 46, 36);
   }
   if (b.style == "mine") {
@@ -218,8 +221,8 @@ Rgb doorTexel(const BuildingDef& b, double fu, double v) {
 }
 
 /** Window texel, or false when (u, v) is not on a window. */
-bool windowTexel(const BuildingDef& b, double u, double v, bool night,
-                 Rgb& out, bool& glows) {
+bool windowTexel(const BuildingDef& b, double u, double v, bool night, Rgb& out,
+                 bool& glows) {
   if (b.style == "mine" || b.style == "well") {
     return false;
   }
@@ -348,7 +351,8 @@ bool fontInk(char c, int col, int row) {
   if (col < 0 || col > 2 || row < 0 || row > 4) {
     return false;
   }
-  const char up = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+  const char up =
+      static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
   for (std::size_t i = 0; i < sizeof(kFont) / sizeof(kFont[0]); ++i) {
     if (kFont[i].c == up) {
       return kFont[i].rows[row][col] == '#';

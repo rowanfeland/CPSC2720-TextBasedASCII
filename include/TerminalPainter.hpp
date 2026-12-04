@@ -27,7 +27,8 @@ class TerminalPainter {
   static std::string paintDiff(const FrameBuffer& prev, const FrameBuffer& next,
                                int topRow);
 
-  /** @brief Density characters (" .:-=+*#%@"), one per cell, no escape codes. */
+  /** @brief Density characters (" .:-=+*#%@"), one per cell, no escape codes.
+   */
   static std::string paintPlain(const FrameBuffer& frame);
 
   /**

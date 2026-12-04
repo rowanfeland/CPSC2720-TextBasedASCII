@@ -75,10 +75,10 @@ TEST(InteriorTest, DefaultBoxIsTwiceTheFootprint) {
   const std::string text =
       defaultInteriorText(building('S', 1.3, "planks"), Rect(1, 1, 4, 3));
   const std::vector<std::string> rows = floorRows(text, 0);
-  ASSERT_EQ(6u, rows.size());       // 2 * 3
-  EXPECT_EQ(8u, rows[0].size());    // 2 * 4
+  ASSERT_EQ(6u, rows.size());     // 2 * 3
+  EXPECT_EQ(8u, rows[0].size());  // 2 * 4
   EXPECT_EQ("########", rows[0]);
-  EXPECT_EQ('D', rows[5][3]);       // 2 * (2 - 1) + 1, in the south wall
+  EXPECT_EQ('D', rows[5][3]);  // 2 * (2 - 1) + 1, in the south wall
   EXPECT_EQ(std::string::npos, text.find('>'));
   EXPECT_TRUE(floorRows(text, 1).empty());  // one storey
 }
@@ -149,7 +149,7 @@ TEST(InteriorTest, ParsesCellsRoomsAndHoles) {
   EXPECT_TRUE(in.cell(1, 1, 0) == Cell::Floor);
   EXPECT_TRUE(in.cell(2, 1, 0) == Cell::Stairs);
   EXPECT_TRUE(in.cell(3, 3, 0) == Cell::Door);
-  EXPECT_TRUE(in.cell(2, 1, 1) == Cell::Hole);   // cut above the stairs
+  EXPECT_TRUE(in.cell(2, 1, 1) == Cell::Hole);  // cut above the stairs
   EXPECT_TRUE(in.cell(4, 1, 1) == Cell::Hole);
   EXPECT_TRUE(in.cell(5, 1, 1) == Cell::Floor);  // the landing
   EXPECT_TRUE(in.cell(2, 2, 1) == Cell::Hole);   // written as o
@@ -180,9 +180,12 @@ TEST(InteriorTest, StairsClimbOneFloorOverTheirLength) {
 
 TEST(InteriorTest, StairsInEveryDirection) {
   const char* grids[] = {
-      "floor\n#####\n#...#\n#.^.#\n#.^.#\n#...#\n##D##\nfloor\n#####\n#...#\n#...#\n#...#\n#...#\n#####\n",
-      "floor\n#####\n#...#\n#.v.#\n#.v.#\n#...#\n##D##\nfloor\n#####\n#...#\n#...#\n#...#\n#...#\n#####\n",
-      "floor\n######\n#....#\n#.<<.#\n#....#\n##D###\nfloor\n######\n#....#\n#....#\n#....#\n######\n"};
+      "floor\n#####\n#...#\n#.^.#\n#.^.#\n#...#\n##D##\nfloor\n#####\n#...#\n#."
+      "..#\n#...#\n#...#\n#####\n",
+      "floor\n#####\n#...#\n#.v.#\n#.v.#\n#...#\n##D##\nfloor\n#####\n#...#\n#."
+      "..#\n#...#\n#...#\n#####\n",
+      "floor\n######\n#....#\n#.<<.#\n#....#\n##D###\nfloor\n######\n#....#\n#."
+      "...#\n#....#\n######\n"};
   // Foot and top of each staircase, as (x, y) points.
   const double foot[][2] = {{2.5, 4.0}, {2.5, 2.0}, {4.0, 2.5}};
   const double top[][2] = {{2.5, 2.0}, {2.5, 4.0}, {2.0, 2.5}};
@@ -190,12 +193,14 @@ TEST(InteriorTest, StairsInEveryDirection) {
     std::ostringstream warn;
     const Interior in = parsed(grids[i], warn);
     double z = -1;
-    ASSERT_TRUE(in.surfaceAt(foot[i][0] + (i == 2 ? -0.01 : 0),
-                             foot[i][1] + (i == 0 ? -0.01 : (i == 1 ? 0.01 : 0)), 0, z))
+    ASSERT_TRUE(
+        in.surfaceAt(foot[i][0] + (i == 2 ? -0.01 : 0),
+                     foot[i][1] + (i == 0 ? -0.01 : (i == 1 ? 0.01 : 0)), 0, z))
         << i;
     EXPECT_NEAR(0.0, z, 0.02) << i;
     ASSERT_TRUE(in.surfaceAt(top[i][0] + (i == 2 ? 0.01 : 0),
-                             top[i][1] + (i == 0 ? 0.01 : (i == 1 ? -0.01 : 0)), 0.9, z))
+                             top[i][1] + (i == 0 ? 0.01 : (i == 1 ? -0.01 : 0)),
+                             0.9, z))
         << i;
     EXPECT_NEAR(1.0, z, 0.02) << i;
   }
@@ -207,12 +212,13 @@ TEST(InteriorTest, SurfacesWithinAStep) {
   double z = 0;
   ASSERT_TRUE(in.surfaceAt(1.5, 2.5, 0, z));
   EXPECT_DOUBLE_EQ(0, z);
-  EXPECT_FALSE(in.surfaceAt(0.5, 0.5, 0, z));    // wall
-  ASSERT_TRUE(in.surfaceAt(1.5, 2.5, 0.0, z));   // can't jump up to the floor above
+  EXPECT_FALSE(in.surfaceAt(0.5, 0.5, 0, z));  // wall
+  ASSERT_TRUE(
+      in.surfaceAt(1.5, 2.5, 0.0, z));  // can't jump up to the floor above
   EXPECT_DOUBLE_EQ(0, z);
-  ASSERT_TRUE(in.surfaceAt(5.5, 1.5, 0.9, z));   // landing upstairs
+  ASSERT_TRUE(in.surfaceAt(5.5, 1.5, 0.9, z));  // landing upstairs
   EXPECT_DOUBLE_EQ(1.0, z);
-  ASSERT_TRUE(in.surfaceAt(5.5, 1.5, 0.0, z));   // from below: the floor there
+  ASSERT_TRUE(in.surfaceAt(5.5, 1.5, 0.0, z));  // from below: the floor there
   EXPECT_DOUBLE_EQ(0.0, z);
   EXPECT_FALSE(in.surfaceAt(2.5, 2.5, 1.0, z));  // hole upstairs: a drop
 }
@@ -281,14 +287,14 @@ TEST(InteriorTest, WarnsAboutMistakes) {
       "# a comment\n"
       "floor\n"
       "#####\n"
-      "#.^o#\n"   // o on the ground floor is just floor
+      "#.^o#\n"  // o on the ground floor is just floor
       "#...#\n"
       "##D##\n"
       "prop barrel x y maybe\n"
       "floor\n"
       "#####\n"
-      "#D.##\n"   // door upstairs; stairs come up under a wall at the top
-      "#..^#\n"   // stairs on the top floor
+      "#D.##\n"  // door upstairs; stairs come up under a wall at the top
+      "#..^#\n"  // stairs on the top floor
       "\n",
       warn);
   EXPECT_TRUE(in.cell(3, 1, 0) == Cell::Floor);
@@ -299,14 +305,16 @@ TEST(InteriorTest, WarnsAboutMistakes) {
   EXPECT_NE(std::string::npos, w.find("only works on the ground floor"));
   EXPECT_NE(std::string::npos, w.find("nowhere to go"));
   EXPECT_NE(std::string::npos, w.find("no floor to step onto"));
-  EXPECT_NE(std::string::npos, w.find("x.txt floor 1: a prop line was skipped"));
+  EXPECT_NE(std::string::npos,
+            w.find("x.txt floor 1: a prop line was skipped"));
 }
 
 TEST(InteriorTest, RejectsMissingDoorOrFloors) {
   Interior in;
   std::ostringstream warn;
-  EXPECT_FALSE(parseInterior("floor\n###\n#.#\n###\n", building('S', 1.3, "planks"),
-                             WorldMap(), "bad.txt", in, warn));
+  EXPECT_FALSE(parseInterior("floor\n###\n#.#\n###\n",
+                             building('S', 1.3, "planks"), WorldMap(),
+                             "bad.txt", in, warn));
   EXPECT_NE(std::string::npos, warn.str().find("needs a door"));
   std::ostringstream none;
   EXPECT_FALSE(parseInterior("floor\nfloor\n", building('S', 1.3, "planks"),
@@ -340,9 +348,9 @@ TEST(InteriorTest, LoadsFilesAndFallsBack) {
   const std::map<std::string, Interior> all =
       loadInteriors(town, "test/data/interiors", warn);
   ASSERT_EQ(3u, all.size());
-  EXPECT_EQ(9, all.at("shed").width());     // from shed.txt
-  EXPECT_EQ(6, all.at("broken").width());   // fallback box
-  EXPECT_EQ(2, all.at("plain").levels());   // no file: default box
+  EXPECT_EQ(9, all.at("shed").width());    // from shed.txt
+  EXPECT_EQ(6, all.at("broken").width());  // fallback box
+  EXPECT_EQ(2, all.at("plain").levels());  // no file: default box
   EXPECT_NE(std::string::npos, warn.str().find("broken.txt"));
   EXPECT_EQ(std::string::npos, warn.str().find("plain"));
 }

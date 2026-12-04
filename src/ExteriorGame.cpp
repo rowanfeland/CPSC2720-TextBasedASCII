@@ -10,8 +10,8 @@
 
 #include "Camera.hpp"
 #include "Command.hpp"
-#include "Horse.hpp"
 #include "CommandParser.hpp"
+#include "Horse.hpp"
 #include "Interior.hpp"
 #include "InteriorRenderer.hpp"
 #include "Raycaster.hpp"
@@ -31,7 +31,7 @@ const char kInsideHelp[] =
 const double kProbe = 0.45;  // how far ahead walking checks for the door
 const Rgb kIndoorGloom(26, 19, 14);
 const double kLampLight = 0.45;  // below this outdoor light it is night
-const int kSmoothSamples = 2;  // smooth_edges: 2 x 2 samples per pixel
+const int kSmoothSamples = 2;    // smooth_edges: 2 x 2 samples per pixel
 const double kQuadAspect = 2.0;  // quadrant pixels are twice as tall as wide
 const char kHelp[] =
     "Arrow keys walk and turn. Type a command, then press Enter.\n"
@@ -41,16 +41,16 @@ const char kHelp[] =
 std::string upper(const std::string& s) {
   std::string out = s;
   for (std::string::size_type i = 0; i < out.size(); ++i) {
-    out[i] = static_cast<char>(std::toupper(static_cast<unsigned char>(out[i])));
+    out[i] =
+        static_cast<char>(std::toupper(static_cast<unsigned char>(out[i])));
   }
   return out;
 }
 
 std::string compass(double angle) {
-  static const char* names[] = {"east",  "south-east", "south", "south-west",
-                                "west",  "north-west", "north", "north-east"};
-  const int index =
-      static_cast<int>(std::floor(angle / (kPi / 4) + 0.5)) % 8;
+  static const char* names[] = {"east", "south-east", "south", "south-west",
+                                "west", "north-west", "north", "north-east"};
+  const int index = static_cast<int>(std::floor(angle / (kPi / 4) + 0.5)) % 8;
   return names[index];
 }
 
@@ -90,7 +90,8 @@ std::string floorName(int floor, int floors) {
   return floor == 1 ? "   upstairs" : "   floor " + std::to_string(floor + 1);
 }
 
-std::vector<std::string> wrap(const std::string& text, std::string::size_type width) {
+std::vector<std::string> wrap(const std::string& text,
+                              std::string::size_type width) {
   std::vector<std::string> lines;
   std::istringstream in(text);
   std::string paragraph;
@@ -137,14 +138,16 @@ ExteriorGame::ExteriorGame(const WorldMap& map, World& world, Player& player,
       interior_(nullptr),
       z_(0),
       previous_(0, 0) {
-  for (std::vector<BuildingDef>::size_type i = 0; i < map.buildings().size(); ++i) {
+  for (std::vector<BuildingDef>::size_type i = 0; i < map.buildings().size();
+       ++i) {
     const BuildingDef& b = map.buildings()[i];
     interiors_[b.id] = defaultInterior(b, map);
   }
   updateRoom();
 }
 
-void ExteriorGame::setInteriors(const std::map<std::string, Interior>& interiors) {
+void ExteriorGame::setInteriors(
+    const std::map<std::string, Interior>& interiors) {
   for (std::map<std::string, Interior>::const_iterator it = interiors.begin();
        it != interiors.end(); ++it) {
     if (it->second.levels() > 0) {
@@ -184,10 +187,8 @@ void ExteriorGame::tick() {
 }
 
 bool ExteriorGame::handleKey(const Key& key) {
-  const bool arrow = key.type == KeyType::Up ||
-                     key.type == KeyType::Down ||
-                     key.type == KeyType::Left ||
-                     key.type == KeyType::Right;
+  const bool arrow = key.type == KeyType::Up || key.type == KeyType::Down ||
+                     key.type == KeyType::Left || key.type == KeyType::Right;
   if (tooSmall_ && arrow) {
     return true;  // can't see: don't move blind
   }
@@ -326,9 +327,7 @@ const GameClock& ExteriorGame::clock() const { return clock_; }
 
 bool ExteriorGame::isInside() const { return inside_; }
 
-int ExteriorGame::floor() const {
-  return inside_ ? interior_->levelAt(z_) : 0;
-}
+int ExteriorGame::floor() const { return inside_ ? interior_->levelAt(z_) : 0; }
 
 double ExteriorGame::standingHeight() const { return z_; }
 
@@ -389,8 +388,9 @@ std::string ExteriorGame::leaveBuilding() {
 
 bool ExteriorGame::isOutdoorRoom(const Room* room) const {
   return room != nullptr &&
-         std::any_of(map_.zones().begin(), map_.zones().end(),
-                     [room](const Zone& z) { return z.roomId == room->getId(); });
+         std::any_of(
+             map_.zones().begin(), map_.zones().end(),
+             [room](const Zone& z) { return z.roomId == room->getId(); });
 }
 
 std::string ExteriorGame::runInside(const std::string& typed) {
@@ -448,8 +448,10 @@ void ExteriorGame::walkInside(double direction) {
     return;
   }
   const double ahead = direction > 0 ? kProbe : -kProbe;
-  const int fx = static_cast<int>(std::floor(camera_.x() + camera_.dirX() * ahead));
-  const int fy = static_cast<int>(std::floor(camera_.y() + camera_.dirY() * ahead));
+  const int fx =
+      static_cast<int>(std::floor(camera_.x() + camera_.dirX() * ahead));
+  const int fy =
+      static_cast<int>(std::floor(camera_.y() + camera_.dirY() * ahead));
   if (after == 0 && in.cell(fx, fy, 0) == Cell::Door) {
     message_ = leaveBuilding();
   }
@@ -514,8 +516,8 @@ std::string ExteriorGame::describeHere() const {
 std::string ExteriorGame::statusLine() const {
   if (inside_) {
     return upper(player_.getCurrentRoom()->getName()) +
-           floorName(floor(), interior_->levels()) + "   " +
-           clock_.format() + "   on foot";
+           floorName(floor(), interior_->levels()) + "   " + clock_.format() +
+           "   on foot";
   }
   const Zone* zone = map_.zoneAt(camera_.x(), camera_.y());
   std::string place = "OPEN DESERT";
@@ -528,7 +530,8 @@ std::string ExteriorGame::statusLine() const {
 }
 
 std::string ExteriorGame::textArea(int cols, int rows, int textRows) const {
-  const std::string::size_type width = static_cast<std::string::size_type>(cols - 1);
+  const std::string::size_type width =
+      static_cast<std::string::size_type>(cols - 1);
   std::vector<std::string> lines = wrap(message_, width);
   std::string out = moveTo(rows - textRows + 1) + statusLine().substr(0, width);
   for (int i = 0; i < textRows - 2; ++i) {

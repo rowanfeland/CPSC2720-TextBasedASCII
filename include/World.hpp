@@ -12,7 +12,8 @@
 
 #include "Room.hpp"
 
-/** @brief The collection of rooms. Owns them; rooms refer to each other by pointer. */
+/** @brief The collection of rooms. Owns them; rooms refer to each other by
+ * pointer. */
 class World {
  public:
   /** @brief Creates an empty world with no start room. */

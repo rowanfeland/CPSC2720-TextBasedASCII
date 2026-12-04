@@ -18,7 +18,8 @@
 
 namespace {
 
-std::string run(CommandRegistry& reg, const std::string& line, Player& p, GameState& s) {
+std::string run(CommandRegistry& reg, const std::string& line, Player& p,
+                GameState& s) {
   ParsedCommand c = CommandParser::parse(reg.expand(line));
   Command* cmd = reg.find(c.verb);
   return cmd == nullptr ? std::string("?") : cmd->execute(c, p, s);
@@ -72,7 +73,8 @@ TEST(CommandsTest, GoLockedBlocked) {
   GameState s;
   CommandRegistry reg;
   CommandRegistry::registerDefaults(reg);
-  EXPECT_EQ("The door is locked. You need a key.", run(reg, "enter vault", p, s));
+  EXPECT_EQ("The door is locked. You need a key.",
+            run(reg, "enter vault", p, s));
   EXPECT_EQ(&hall, p.getCurrentRoom());
 }
 

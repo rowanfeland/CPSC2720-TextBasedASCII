@@ -2,9 +2,9 @@
 
 #include <string>
 
+#include "Command.hpp"
 #include "CommandParser.hpp"
 #include "CommandRegistry.hpp"
-#include "Command.hpp"
 
 TEST(CommandParserTest, ParserNormalizes) {
   ParsedCommand c = CommandParser::parse("  TAKE   Tin Cup ");

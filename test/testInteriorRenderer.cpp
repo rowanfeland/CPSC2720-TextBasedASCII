@@ -110,7 +110,8 @@ TEST(InteriorRendererTest, LookDownThroughAHole) {
       const double d = depthAt(depth, x, y);
       const double flat = 0.5 * (kW * 0.5) / (y + 0.5 - kH * 0.43);
       deeper = deeper || d > flat * 1.5;
-      rail = rail || std::fabs(d - 1.5) < 0.1;  // the railing at the hole's edge
+      rail =
+          rail || std::fabs(d - 1.5) < 0.1;  // the railing at the hole's edge
     }
   }
   EXPECT_TRUE(deeper);
@@ -230,10 +231,11 @@ TEST(InteriorRendererTest, TallPixelsMatchSquarePixels) {
   int same = 0;
   for (int y = 0; y < kH; ++y) {
     for (int x = 0; x < kW; ++x) {
-      same += std::fabs(depthA[static_cast<std::size_t>(y) * kW + x] -
-                        depthB[static_cast<std::size_t>(y) * kW * 2 + 2 * x]) < 0.2
-                  ? 1
-                  : 0;
+      same +=
+          std::fabs(depthA[static_cast<std::size_t>(y) * kW + x] -
+                    depthB[static_cast<std::size_t>(y) * kW * 2 + 2 * x]) < 0.2
+              ? 1
+              : 0;
     }
   }
   EXPECT_GT(same, kW * kH * 9 / 10);

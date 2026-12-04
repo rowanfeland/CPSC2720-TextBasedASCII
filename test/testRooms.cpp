@@ -13,7 +13,8 @@
 #include "StandardRoom.hpp"
 
 TEST(StandardRoomTest, DescribeListsItemsAndExits) {
-  StandardRoom room("saloon", "Saloon", "Smoke and sawdust.", SceneKind::Indoor);
+  StandardRoom room("saloon", "Saloon", "Smoke and sawdust.",
+                    SceneKind::Indoor);
   room.addItem(std::unique_ptr<Item>(new Item("tin cup", "A dented tin cup.")));
   Room* street = nullptr;
   StandardRoom other("street", "Main Street", "Dust.", SceneKind::Outdoor);
@@ -69,8 +70,8 @@ TEST(DarkRoomTest, DarkHidesUntilLit) {
 }
 
 TEST(LockedRoomTest, LockedBlocksUntilUnlocked) {
-  LockedRoom evidence("evidence_room", "Evidence Room", "Files.", SceneKind::Indoor,
-                      "iron_key");
+  LockedRoom evidence("evidence_room", "Evidence Room", "Files.",
+                      SceneKind::Indoor, "iron_key");
   std::string why;
   EXPECT_TRUE(evidence.isLocked());
   EXPECT_FALSE(evidence.canEnter(why));
@@ -91,7 +92,8 @@ TEST(HazardRoomTest, HazardAddsUnease) {
 }
 
 TEST(LoopRoomTest, LoopOnwardMessage) {
-  LoopRoom road("desert_road", "Desert Road", "Dust.", SceneKind::Outdoor, "east",
+  LoopRoom road("desert_road", "Desert Road", "Dust.", SceneKind::Outdoor,
+                "east",
                 "The road east shimmers. You're not ready to leave yet.");
   EXPECT_EQ("The road east shimmers. You're not ready to leave yet.",
             road.noExitMessage("east"));

@@ -88,8 +88,8 @@ bool parseSprite(const std::string& text, Sprite& out, std::string& why) {
         why = "colour line must look like: B = 122 74 40 (or B = base 0.8)";
         return false;
       }
-      s.palette[line[first]] = Rgb(static_cast<int>(r), static_cast<int>(g),
-                                   static_cast<int>(b));
+      s.palette[line[first]] =
+          Rgb(static_cast<int>(r), static_cast<int>(g), static_cast<int>(b));
     } else {
       const std::string row = line.substr(first);
       widest = std::max(widest, row.size());
@@ -118,9 +118,10 @@ bool textureTexel(const Sprite& t, double u, double v, const Rgb& base,
   }
   const double across = u / t.width - std::floor(u / t.width);
   const double up = v / t.height - std::floor(v / t.height);
-  const int col = std::min(t.columns() - 1, static_cast<int>(across * t.columns()));
-  const int row = std::min(t.rowCount() - 1,
-                           static_cast<int>((1.0 - up) * t.rowCount()));
+  const int col =
+      std::min(t.columns() - 1, static_cast<int>(across * t.columns()));
+  const int row =
+      std::min(t.rowCount() - 1, static_cast<int>((1.0 - up) * t.rowCount()));
   const char c = t.rows[static_cast<std::vector<std::string>::size_type>(row)]
                        [static_cast<std::string::size_type>(col)];
   const std::map<char, Tint>::const_iterator tint = t.tints.find(c);

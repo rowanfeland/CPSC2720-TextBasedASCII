@@ -41,7 +41,8 @@ bool railTexel(double u, double v, Rgb& out);
  * @param u Position along the wall in tiles (world x for north/south walls,
  *          world y for east/west walls).
  * @param v Height above the ground in tiles (0 = ground).
- * @param facade True when this is the building's front wall (door, windows, sign).
+ * @param facade True when this is the building's front wall (door, windows,
+ * sign).
  * @param night True after dark: some windows glow.
  * @param glows Set true when the texel gives off its own light (lit window),
  *              so the caller should not darken it.

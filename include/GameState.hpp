@@ -1,6 +1,7 @@
 /**
  * @file GameState.hpp
- * @brief Story progress shared by all commands: the day, flags and quit request.
+ * @brief Story progress shared by all commands: the day, flags and quit
+ * request.
  */
 #ifndef GAMESTATE_HPP_INCLUDED
 #define GAMESTATE_HPP_INCLUDED

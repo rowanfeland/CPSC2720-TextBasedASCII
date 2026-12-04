@@ -22,7 +22,8 @@ TEST(ItemTest, ExamineDefaultsToDescription) {
 
 TEST(InventoryTest, AddFindRemove) {
   Inventory inv(3);
-  EXPECT_EQ(nullptr, inv.add(std::unique_ptr<Item>(new Item("tin cup", "d"))).get());
+  EXPECT_EQ(nullptr,
+            inv.add(std::unique_ptr<Item>(new Item("tin cup", "d"))).get());
   EXPECT_EQ(1, inv.size());
   ASSERT_NE(nullptr, inv.find("cup"));
   EXPECT_EQ("tin cup", inv.find("cup")->getName());

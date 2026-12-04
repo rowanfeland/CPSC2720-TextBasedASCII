@@ -11,13 +11,14 @@
 TEST(SpriteTest, ParsesSizePaletteAndRows) {
   Sprite s;
   std::string why;
-  ASSERT_TRUE(parseSprite("# a comment\n"
-                          "size 1.5 0.5\n"
-                          "A = 10 20 30\n"
-                          "B=1 2 3\n"
-                          "A.B\n"
-                          "AA\n",
-                          s, why))
+  ASSERT_TRUE(
+      parseSprite("# a comment\n"
+                  "size 1.5 0.5\n"
+                  "A = 10 20 30\n"
+                  "B=1 2 3\n"
+                  "A.B\n"
+                  "AA\n",
+                  s, why))
       << why;
   EXPECT_DOUBLE_EQ(1.5, s.width);
   EXPECT_DOUBLE_EQ(0.5, s.height);
@@ -68,8 +69,8 @@ TEST(PropsTest, ParsesProps) {
 TEST(PropsTest, MalformedPropsSkipped) {
   WorldMap map;
   std::ostringstream warn;
-  EXPECT_EQ(0, parseProps("cactus x 1 yes\ncactus 1 1 maybe\ncactus 1\n", map,
-                          warn));
+  EXPECT_EQ(
+      0, parseProps("cactus x 1 yes\ncactus 1 1 maybe\ncactus 1\n", map, warn));
   EXPECT_NE(std::string::npos, warn.str().find("line 3"));
 }
 

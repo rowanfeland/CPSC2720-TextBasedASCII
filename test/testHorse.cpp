@@ -26,7 +26,8 @@ TEST(HorseTest, StartsMountedWithRider) {
 TEST(HorseTest, DismountLeavesHorseBeside) {
   WorldMap map = openMap();
   Horse h(Point2(2.5, 2.5), true);
-  EXPECT_EQ("You swing down from the saddle.", h.dismount(map, Point2(3.5, 1.5), 0.0));
+  EXPECT_EQ("You swing down from the saddle.",
+            h.dismount(map, Point2(3.5, 1.5), 0.0));
   EXPECT_FALSE(h.isMounted());
   EXPECT_DOUBLE_EQ(1.0, h.speedFactor());
   EXPECT_DOUBLE_EQ(kWalkingEyeHeight, h.eyeHeight());

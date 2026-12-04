@@ -22,8 +22,8 @@ const double kNoWall = 1e9;
 double fogAmount(double dist);
 
 /** @brief Sets pixel (x, y) to c if nothing nearer than dist is there yet. */
-void plot(FrameBuffer& f, std::vector<double>& depth, int x, int y,
-          double dist, const Rgb& c);
+void plot(FrameBuffer& f, std::vector<double>& depth, int x, int y, double dist,
+          const Rgb& c);
 
 /**
  * @brief True if a ray (rdx, rdy) that crossed a grid line on `side`

@@ -8,11 +8,13 @@ namespace {
 
 const char kRamp[] = " .:-=+*#%@";
 const int kRampLevels = 9;
-const int kBayer[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+const int kBayer[4][4] = {
+    {0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
 
 /** Stable pseudo-random value for a cell. */
 unsigned cellHash(int x, int y) {
-  return (static_cast<unsigned>(x) * 73856093u) ^ (static_cast<unsigned>(y) * 19349663u);
+  return (static_cast<unsigned>(x) * 73856093u) ^
+         (static_cast<unsigned>(y) * 19349663u);
 }
 
 int greyIndex(int v) { return 232 + (v * 23 + 127) / 255; }
@@ -61,7 +63,8 @@ std::string renderScene(const GreyImage& img, int day, ColourMode mode) {
       if (erased) {
         v = 255;
       }
-      const bool digit = !erased && static_cast<int>((h / 100) % 100) < digitPercent(day);
+      const bool digit =
+          !erased && static_cast<int>((h / 100) % 100) < digitPercent(day);
       const char digitChar = static_cast<char>('0' + (h / 10000) % 10);
 
       if (mode == ColourMode::Plain) {

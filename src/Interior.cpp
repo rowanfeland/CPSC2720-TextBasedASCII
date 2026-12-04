@@ -18,11 +18,12 @@
 namespace {
 
 const double kTwoPi = 6.283185307179586;
-const double kRadius = 0.2;      // half-width of the space you take up
-const double kSubStep = 0.25;    // longest move checked at once
+const double kRadius = 0.2;    // half-width of the space you take up
+const double kSubStep = 0.25;  // longest move checked at once
 const double kMinMove = 1e-6;
-const double kLevelSlack = 0.05; // standing this close below a floor counts as on it
-const int kMinRoom = 6;          // smallest box, walls included
+const double kLevelSlack =
+    0.05;                // standing this close below a floor counts as on it
+const int kMinRoom = 6;  // smallest box, walls included
 
 int clampInt(int v, int lo, int hi) { return std::max(lo, std::min(v, hi)); }
 
@@ -100,7 +101,8 @@ bool stairChar(char c, int& dx, int& dy) {
   }
 }
 
-/** Turns a stairs character for a grid rotated so local south faces `facing`. */
+/** Turns a stairs character for a grid rotated so local south faces `facing`.
+ */
 char turnStairs(char c, char facing) {
   const std::string from = "^>v<";  // clockwise order
   const std::string::size_type at = from.find(c);
@@ -165,7 +167,8 @@ int Interior::levels() const { return levels_; }
 
 std::vector<Cell>::size_type Interior::index(int x, int y, int level) const {
   return (static_cast<std::vector<Cell>::size_type>(level) * height_ + y) *
-             width_ + x;
+             width_ +
+         x;
 }
 
 Cell Interior::cell(int x, int y, int level) const {
@@ -276,7 +279,8 @@ bool Interior::walk(Camera& cam, double& z, double distance) const {
 }
 
 int Interior::levelAt(double z) const {
-  const int level = static_cast<int>(std::floor((z + kLevelSlack) / kRoomHeight));
+  const int level =
+      static_cast<int>(std::floor((z + kLevelSlack) / kRoomHeight));
   return std::max(0, std::min(level, levels_ - 1));
 }
 
@@ -322,22 +326,25 @@ void Interior::build(const BuildingDef& b,
   levels_ = static_cast<int>(grids.size());
   width_ = 0;
   height_ = 0;
-  for (std::vector<std::vector<std::string> >::size_type l = 0; l < grids.size(); ++l) {
+  for (std::vector<std::vector<std::string> >::size_type l = 0;
+       l < grids.size(); ++l) {
     height_ = std::max(height_, static_cast<int>(grids[l].size()));
     for (std::vector<std::string>::size_type r = 0; r < grids[l].size(); ++r) {
       width_ = std::max(width_, static_cast<int>(grids[l][r].size()));
     }
   }
-  cells_.assign(static_cast<std::vector<Cell>::size_type>(levels_) * width_ *
-                    height_,
-                Cell::Wall);
+  cells_.assign(
+      static_cast<std::vector<Cell>::size_type>(levels_) * width_ * height_,
+      Cell::Wall);
   stairs_.clear();
   std::map<std::vector<Cell>::size_type, StairStep> dirs;
   for (int l = 0; l < levels_; ++l) {
     const std::vector<std::string>& rows =
-        grids[static_cast<std::vector<std::vector<std::string> >::size_type>(l)];
+        grids[static_cast<std::vector<std::vector<std::string> >::size_type>(
+            l)];
     for (int y = 0; y < static_cast<int>(rows.size()); ++y) {
-      const std::string& row = rows[static_cast<std::vector<std::string>::size_type>(y)];
+      const std::string& row =
+          rows[static_cast<std::vector<std::string>::size_type>(y)];
       for (int x = 0; x < static_cast<int>(row.size()); ++x) {
         const char c = row[static_cast<std::string::size_type>(x)];
         Cell& out = cells_[index(x, y, l)];
@@ -347,13 +354,15 @@ void Interior::build(const BuildingDef& b,
         } else if (c == 'D') {
           if (l > 0) {
             warn << name << " floor " << (l + 1)
-                 << ": a door (D) only works on the ground floor; it is a wall here.\n";
+                 << ": a door (D) only works on the ground floor; it is a wall "
+                    "here.\n";
           }
           out = l == 0 ? Cell::Door : Cell::Wall;
         } else if (stairChar(c, step.dx, step.dy)) {
           if (l + 1 >= levels_) {
             warn << name << " floor " << (l + 1)
-                 << ": stairs on the top floor have nowhere to go; they are floor here.\n";
+                 << ": stairs on the top floor have nowhere to go; they are "
+                    "floor here.\n";
             out = Cell::Floor;
           } else {
             out = Cell::Stairs;
@@ -404,8 +413,8 @@ void Interior::measureStairs(std::ostream& warn, const std::string& name) {
           const int topY = y + s.dy;
           const Cell landing = cell(topX, topY, l + 1);
           if (landing != Cell::Floor && landing != Cell::Hole) {
-            warn << name << " floor " << (l + 1) << ": the stairs at " << x << ","
-                 << y << " have no floor to step onto at the top.\n";
+            warn << name << " floor " << (l + 1) << ": the stairs at " << x
+                 << "," << y << " have no floor to step onto at the top.\n";
           }
         }
       }
@@ -464,8 +473,8 @@ std::string defaultInteriorText(const BuildingDef& b, const Rect& footprint) {
 }
 
 bool parseInterior(const std::string& text, const BuildingDef& b,
-                   const WorldMap& town, const std::string& name,
-                   Interior& out, std::ostream& warn) {
+                   const WorldMap& town, const std::string& name, Interior& out,
+                   std::ostream& warn) {
   const std::vector<FloorText> floors = splitFloors(text);
   std::vector<std::vector<std::string> > grids;
   std::vector<std::string> rooms;
@@ -520,7 +529,8 @@ bool parseInterior(const std::string& text, const BuildingDef& b,
       }
     }
   }
-  warn << name << ": the ground floor needs a door (D) with open floor beside it.\n";
+  warn << name
+       << ": the ground floor needs a door (D) with open floor beside it.\n";
   return false;
 }
 
@@ -542,7 +552,8 @@ std::map<std::string, Interior> loadInteriors(const WorldMap& town,
     const std::string path = dir + "/" + b.id + ".txt";
     std::string text;
     Interior inside;
-    if (!readText(path, text) || !parseInterior(text, b, town, path, inside, warn)) {
+    if (!readText(path, text) ||
+        !parseInterior(text, b, town, path, inside, warn)) {
       inside = defaultInterior(b, town);
     }
     all[b.id] = inside;

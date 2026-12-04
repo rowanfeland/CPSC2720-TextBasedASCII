@@ -26,7 +26,8 @@ class GameClock {
    * @param minutes Start time, minutes since midnight (wrapped to 0..1439).
    * @param limit Minute of the day to stop at, or kNoLimit.
    */
-  explicit GameClock(int minutes = kStartMinutes, int limit = kNightEndsMinutes);
+  explicit GameClock(int minutes = kStartMinutes,
+                     int limit = kNightEndsMinutes);
 
   /** @brief Minutes since midnight, 0..1439. */
   int minutes() const;

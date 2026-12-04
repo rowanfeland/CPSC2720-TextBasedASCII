@@ -58,7 +58,8 @@ void validateWorld(WorldMap& map, std::ostream& warn);
  */
 void addPorches(WorldMap& map);
 
-/** @brief Records each building's front-wall span so its sign can be lettered. */
+/** @brief Records each building's front-wall span so its sign can be lettered.
+ */
 void measureSigns(WorldMap& map);
 
 /**

@@ -28,15 +28,18 @@ void Room::setExit(const std::string& name, Room* to) {
 
 Room* Room::getExit(const std::string& name) const {
   const std::string key = normalize(name);
-  std::vector<std::pair<std::string, Room*>>::const_iterator it = std::find_if(
-      exits_.begin(), exits_.end(),
-      [&key](const std::pair<std::string, Room*>& exit) { return exit.first == key; });
+  std::vector<std::pair<std::string, Room*>>::const_iterator it =
+      std::find_if(exits_.begin(), exits_.end(),
+                   [&key](const std::pair<std::string, Room*>& exit) {
+                     return exit.first == key;
+                   });
   return it == exits_.end() ? nullptr : it->second;
 }
 
 std::vector<std::string> Room::exitNames() const {
   std::vector<std::string> out;
-  for (std::vector<std::pair<std::string, Room*>>::const_iterator it = exits_.begin();
+  for (std::vector<std::pair<std::string, Room*>>::const_iterator it =
+           exits_.begin();
        it != exits_.end(); ++it) {
     out.push_back(it->first);
   }
@@ -49,8 +52,9 @@ void Room::addItem(std::unique_ptr<Item> item) {
 
 std::unique_ptr<Item> Room::removeItem(const std::string& word) {
   std::vector<std::unique_ptr<Item>>::iterator it = std::find_if(
-      items_.begin(), items_.end(),
-      [&word](const std::unique_ptr<Item>& item) { return item->matches(word); });
+      items_.begin(), items_.end(), [&word](const std::unique_ptr<Item>& item) {
+        return item->matches(word);
+      });
   if (it == items_.end()) {
     return nullptr;
   }
@@ -61,8 +65,9 @@ std::unique_ptr<Item> Room::removeItem(const std::string& word) {
 
 const Item* Room::findItem(const std::string& word) const {
   std::vector<std::unique_ptr<Item>>::const_iterator it = std::find_if(
-      items_.begin(), items_.end(),
-      [&word](const std::unique_ptr<Item>& item) { return item->matches(word); });
+      items_.begin(), items_.end(), [&word](const std::unique_ptr<Item>& item) {
+        return item->matches(word);
+      });
   return it == items_.end() ? nullptr : it->get();
 }
 
@@ -98,7 +103,8 @@ std::string Room::itemsLine() const {
   for (std::vector<std::unique_ptr<Item>>::const_iterator it = items_.begin();
        it != items_.end(); ++it) {
     const std::string name = (*it)->getName();
-    const bool vowel = !name.empty() && std::string("aeiou").find(name[0]) != std::string::npos;
+    const bool vowel = !name.empty() &&
+                       std::string("aeiou").find(name[0]) != std::string::npos;
     names.push_back((vowel ? "an " : "a ") + name);
   }
   return "You see " + joinList(names) + ".";

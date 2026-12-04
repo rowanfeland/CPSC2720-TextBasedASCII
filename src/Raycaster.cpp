@@ -47,7 +47,9 @@ double columnAngle(const Camera& cam, int x, int width) {
 
 Rgb groundColour(Ground g, double wx, double wy) {
   const double n = (hash2(static_cast<int>(std::floor(wx * 6)),
-                          static_cast<int>(std::floor(wy * 6))) % 100) / 100.0;
+                          static_cast<int>(std::floor(wy * 6))) %
+                    100) /
+                   100.0;
   switch (g) {
     case Ground::Street:
       return scale(Rgb(178, 132, 86), 0.95 + 0.06 * n);
@@ -107,7 +109,8 @@ void drawSunOrMoon(const RenderInput& in, FrameBuffer& f, double horizon) {
       if (d < radius) {
         f.set(x, y, disc);
       } else if (d < radius * 1.7) {
-        f.set(x, y, mix(f.get(x, y), disc, (radius * 1.7 - d) / (radius * 1.4)));
+        f.set(x, y,
+              mix(f.get(x, y), disc, (radius * 1.7 - d) / (radius * 1.4)));
       }
     }
   }
@@ -118,9 +121,9 @@ void drawMountains(const RenderInput& in, FrameBuffer& f, double horizon) {
   const double shade = 0.5 + 0.5 * in.sky.light;
   for (int x = 0; x < f.width(); ++x) {
     const double a = columnAngle(in.cam, x, f.width());
-    const double ridge = horizon - k * (5 + 3.5 * std::sin(a * 6 + 0.4) +
-                                        2.2 * std::sin(a * 17 + 2) +
-                                        1.2 * std::sin(a * 41));
+    const double ridge =
+        horizon - k * (5 + 3.5 * std::sin(a * 6 + 0.4) +
+                       2.2 * std::sin(a * 17 + 2) + 1.2 * std::sin(a * 41));
     for (int y = std::max(0, static_cast<int>(ridge)); y < horizon; ++y) {
       const double t = 0.35 + 0.25 * (y - ridge) / (8 * k);
       f.set(x, y, mix(scale(kMountain, shade), in.sky.horizon, t));
@@ -133,7 +136,8 @@ struct GroundTextures {
   const Sprite* byKind[5];
 
   explicit GroundTextures(const WorldMap& map) {
-    static const char* names[] = {"sand", "street", "boardwalk", "grass", "salt"};
+    static const char* names[] = {"sand", "street", "boardwalk", "grass",
+                                  "salt"};
     for (int i = 0; i < 5; ++i) {
       byKind[i] = map.texture(names[i]);
     }
@@ -157,8 +161,10 @@ void drawGround(const RenderInput& in, FrameBuffer& f, double horizon,
     const double dist = in.eyeHeight * focal / (y - horizon + 0.5);
     for (int x = 0; x < w; ++x) {
       const double cx = 2.0 * x / w - 1.0;
-      const double wx = in.cam.x() + dist * (in.cam.dirX() + in.cam.planeX() * cx);
-      const double wy = in.cam.y() + dist * (in.cam.dirY() + in.cam.planeY() * cx);
+      const double wx =
+          in.cam.x() + dist * (in.cam.dirX() + in.cam.planeX() * cx);
+      const double wy =
+          in.cam.y() + dist * (in.cam.dirY() + in.cam.planeY() * cx);
       const Rgb c = scale(textures.colour(in.map->groundAt(wx, wy), wx, wy),
                           in.sky.light);
       f.set(x, y, mix(c, in.sky.horizon, fogAmount(dist)));
@@ -168,8 +174,8 @@ void drawGround(const RenderInput& in, FrameBuffer& f, double horizon,
 
 /** Shared per-column ray facts used by the slab drawing. */
 struct Ray {
-  int x;          // screen column
-  double rdx;     // ray direction
+  int x;       // screen column
+  double rdx;  // ray direction
   double rdy;
   double horizon;
   double focal;
@@ -197,7 +203,8 @@ void drawSlab(const RenderInput& in, FrameBuffer& f, std::vector<double>& depth,
     const double k = (eye - plane) * r.focal;
     const double yNear = r.horizon + k / std::max(near, 0.02);
     const double yFar = r.horizon + k / far;
-    const int from = std::max(0, static_cast<int>(std::ceil(std::min(yNear, yFar))));
+    const int from =
+        std::max(0, static_cast<int>(std::ceil(std::min(yNear, yFar))));
     const int to = std::min(f.height(),
                             static_cast<int>(std::ceil(std::max(yNear, yFar))));
     for (int y = from; y < to; ++y) {
@@ -217,12 +224,15 @@ void drawSlab(const RenderInput& in, FrameBuffer& f, std::vector<double>& depth,
     return;
   }
   // Edge and railing: a vertical face where the ray entered the tile.
-  const double u = side == 0 ? in.cam.y() + near * r.rdy : in.cam.x() + near * r.rdx;
+  const double u =
+      side == 0 ? in.cam.y() + near * r.rdy : in.cam.x() + near * r.rdx;
   const double line = r.focal / near;
   const double top = o.bottom + o.thickness + (o.rail ? kRailHeight : 0);
-  const int from = std::max(0, static_cast<int>(std::ceil(r.horizon + (eye - top) * line)));
-  const int to = std::min(f.height(), static_cast<int>(std::ceil(
-                                          r.horizon + (eye - o.bottom) * line)));
+  const int from =
+      std::max(0, static_cast<int>(std::ceil(r.horizon + (eye - top) * line)));
+  const int to = std::min(
+      f.height(),
+      static_cast<int>(std::ceil(r.horizon + (eye - o.bottom) * line)));
   const double fog = fogAmount(near);
   for (int y = from; y < to; ++y) {
     const double v = eye - (y + 0.5 - r.horizon) / line;
@@ -237,8 +247,9 @@ void drawSlab(const RenderInput& in, FrameBuffer& f, std::vector<double>& depth,
   }
 }
 
-void drawSlabs(const RenderInput& in, FrameBuffer& f, std::vector<double>& depth,
-               const Ray& r, const std::vector<Overhang>& here,
+void drawSlabs(const RenderInput& in, FrameBuffer& f,
+               std::vector<double>& depth, const Ray& r,
+               const std::vector<Overhang>& here,
                const std::vector<Overhang>& before, double near, double far,
                int side) {
   for (std::vector<Overhang>::size_type i = 0; i < here.size(); ++i) {
@@ -296,8 +307,8 @@ void drawWallColumn(const RenderInput& in, FrameBuffer& f,
   for (int step = 0; step < kMaxRaySteps && hits < kMaxHits; ++step) {
     const std::vector<Overhang>& here = map.overhangsAt(mx, my);
     if (!here.empty()) {
-      drawSlabs(in, f, depth, ray, here, *before, enteredAt,
-                std::min(sdx, sdy), enteredSide);
+      drawSlabs(in, f, depth, ray, here, *before, enteredAt, std::min(sdx, sdy),
+                enteredSide);
     }
     before = &here;
     int side = 0;
@@ -333,7 +344,8 @@ void drawWallColumn(const RenderInput& in, FrameBuffer& f,
     const int to = std::min(static_cast<int>(clipBottom),
                             static_cast<int>(std::ceil(bottom)));
     for (int y = from; y < to; ++y) {
-      if (depth[static_cast<std::vector<double>::size_type>(y) * w + x] <= perp) {
+      if (depth[static_cast<std::vector<double>::size_type>(y) * w + x] <=
+          perp) {
         continue;  // a ceiling or slab nearer than this wall
       }
       const double v = (bottom - y - 0.5) / line;
@@ -357,9 +369,9 @@ void drawWallColumn(const RenderInput& in, FrameBuffer& f,
 
 void drawSprites(const RenderInput& in, FrameBuffer& f,
                  std::vector<double>& depth, double horizon, double focal) {
-  const BillboardView view = {&in.cam, in.eyeHeight, in.sky.light,
-                              in.sky.horizon, horizon, focal,
-                              focal * in.pixelAspect};
+  const BillboardView view = {
+      &in.cam, in.eyeHeight, in.sky.light,          in.sky.horizon,
+      horizon, focal,        focal * in.pixelAspect};
   const std::vector<Prop>& props = in.map->props();
   for (std::vector<Prop>::size_type i = 0; i < props.size(); ++i) {
     const Sprite* s = in.map->sprite(props[i].sprite);
@@ -387,7 +399,8 @@ void drawRidingOverlay(const RenderInput& in, FrameBuffer& f) {
   for (int y = baseY; y < f.height(); ++y) {
     const double k = (y - baseY) / u;
     const double half = (5 + k * 0.62) * ux;
-    for (int x = static_cast<int>(cx - half); x <= static_cast<int>(cx + half); ++x) {
+    for (int x = static_cast<int>(cx - half); x <= static_cast<int>(cx + half);
+         ++x) {
       const double edge = std::fabs(x - cx) / half;
       Rgb c = scale(coat, 1.08 - 0.45 * edge * edge);
       if (std::fabs(x - cx) < 2.2 * ux && k < 20) {
@@ -400,7 +413,8 @@ void drawRidingOverlay(const RenderInput& in, FrameBuffer& f) {
     const double earX = cx + side * 5 * ux;
     for (int k = 0; k < static_cast<int>(6 * u); ++k) {
       const double half = (6 * u - k) / 2.5 * in.pixelAspect;
-      for (int x = static_cast<int>(earX - half); x <= static_cast<int>(earX + half); ++x) {
+      for (int x = static_cast<int>(earX - half);
+           x <= static_cast<int>(earX + half); ++x) {
         f.set(x, static_cast<int>(baseY - 6 * u + k), ear);
       }
     }

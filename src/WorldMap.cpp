@@ -59,8 +59,9 @@ bool WorldMap::isBlocked(double x, double y) const {
 }
 
 bool WorldMap::boxBlocked(double x, double y, double half) const {
-  const Point2 corners[] = {Point2(x - half, y - half), Point2(x + half, y - half),
-                            Point2(x - half, y + half), Point2(x + half, y + half)};
+  const Point2 corners[] = {
+      Point2(x - half, y - half), Point2(x + half, y - half),
+      Point2(x - half, y + half), Point2(x + half, y + half)};
   const bool wall = std::any_of(
       std::begin(corners), std::end(corners), [this](const Point2& p) {
         const char c = tile(cellOf(p.x), cellOf(p.y));
@@ -204,7 +205,9 @@ const Sprite* WorldMap::texture(const std::string& name) const {
   return it == textures_.end() ? nullptr : &it->second;
 }
 
-void WorldMap::copyTextures(const WorldMap& from) { textures_ = from.textures_; }
+void WorldMap::copyTextures(const WorldMap& from) {
+  textures_ = from.textures_;
+}
 
 void WorldMap::setSignSpan(std::size_t i, double start, double length) {
   if (i < buildings_.size()) {

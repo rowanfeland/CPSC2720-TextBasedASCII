@@ -16,7 +16,8 @@ std::string prefixed(const std::string& text, const std::string& ending) {
 
 }  // namespace
 
-std::string GoCommand::execute(const ParsedCommand& cmd, Player& player, GameState& state) {
+std::string GoCommand::execute(const ParsedCommand& cmd, Player& player,
+                               GameState& state) {
   (void)state;
   if (cmd.noun.empty()) {
     return "Go where?";
@@ -38,7 +39,8 @@ std::string GoCommand::getHelp() const {
   return "go <exit>  (or n, s, e, w, enter <place>, leave)";
 }
 
-std::string LookCommand::execute(const ParsedCommand& cmd, Player& player, GameState& state) {
+std::string LookCommand::execute(const ParsedCommand& cmd, Player& player,
+                                 GameState& state) {
   (void)state;
   const Room* here = player.getCurrentRoom();
   if (cmd.noun.empty()) {
@@ -61,7 +63,8 @@ std::string LookCommand::getHelp() const {
   return "look [thing]  (look around, or examine something)";
 }
 
-std::string TakeCommand::execute(const ParsedCommand& cmd, Player& player, GameState& state) {
+std::string TakeCommand::execute(const ParsedCommand& cmd, Player& player,
+                                 GameState& state) {
   (void)state;
   if (cmd.noun.empty()) {
     return "Take what?";
@@ -86,7 +89,8 @@ std::string TakeCommand::getHelp() const {
   return "take <item>  (pick something up)";
 }
 
-std::string DropCommand::execute(const ParsedCommand& cmd, Player& player, GameState& state) {
+std::string DropCommand::execute(const ParsedCommand& cmd, Player& player,
+                                 GameState& state) {
   (void)state;
   if (cmd.noun.empty()) {
     return "Drop what?";
@@ -107,16 +111,19 @@ std::string DropCommand::getHelp() const {
 std::string InventoryCommand::execute(const ParsedCommand& cmd, Player& player,
                                       GameState& state) {
   (void)cmd;
-  return prefixed(player.getInventory().list(), "\nDay " + std::to_string(state.getDay()) + ".");
+  return prefixed(player.getInventory().list(),
+                  "\nDay " + std::to_string(state.getDay()) + ".");
 }
 
 std::string InventoryCommand::getHelp() const {
   return "inventory  (check what you carry and the day)";
 }
 
-HelpCommand::HelpCommand(const CommandRegistry& registry) : registry_(registry) {}
+HelpCommand::HelpCommand(const CommandRegistry& registry)
+    : registry_(registry) {}
 
-std::string HelpCommand::execute(const ParsedCommand& cmd, Player& player, GameState& state) {
+std::string HelpCommand::execute(const ParsedCommand& cmd, Player& player,
+                                 GameState& state) {
   (void)cmd;
   (void)player;
   (void)state;
@@ -125,7 +132,8 @@ std::string HelpCommand::execute(const ParsedCommand& cmd, Player& player, GameS
 
 std::string HelpCommand::getHelp() const { return "help  (list all commands)"; }
 
-std::string QuitCommand::execute(const ParsedCommand& cmd, Player& player, GameState& state) {
+std::string QuitCommand::execute(const ParsedCommand& cmd, Player& player,
+                                 GameState& state) {
   (void)cmd;
   (void)player;
   state.requestQuit();

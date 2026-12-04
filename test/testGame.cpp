@@ -30,7 +30,8 @@ struct Harness {
   Player play(const std::vector<std::string>& lines) {
     Player player(world->getStartRoom(), 6);
     FakeInput input(lines);
-    Game game(*world, player, state, reg, scenes, display, input, ColourMode::Plain);
+    Game game(*world, player, state, reg, scenes, display, input,
+              ColourMode::Plain);
     game.run();
     return player;
   }
@@ -48,7 +49,8 @@ TEST(GameTest, WalkIntoSaloonTakeCup) {
   Harness h;
   Player p = h.play({"w", "enter saloon", "take cup", "i", "quit"});
   EXPECT_NE(std::string::npos, h.display.all().find("Taken: tin cup."));
-  EXPECT_NE(std::string::npos, h.display.all().find("You are carrying tin cup."));
+  EXPECT_NE(std::string::npos,
+            h.display.all().find("You are carrying tin cup."));
   EXPECT_EQ(1, p.getInventory().size());
 }
 
@@ -68,7 +70,8 @@ TEST(GameTest, UnknownCommand) {
 TEST(GameTest, EmptyLine) {
   Harness h;
   h.play({"", "quit"});
-  EXPECT_NE(std::string::npos, h.display.all().find("Type a command, or help."));
+  EXPECT_NE(std::string::npos,
+            h.display.all().find("Type a command, or help."));
 }
 
 TEST(GameTest, QuitAnyCase) {

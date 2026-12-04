@@ -50,8 +50,8 @@ bool facesToward(char facing, int side, double rdx, double rdy) {
   }
 }
 
-void plot(FrameBuffer& f, std::vector<double>& depth, int x, int y,
-          double dist, const Rgb& c) {
+void plot(FrameBuffer& f, std::vector<double>& depth, int x, int y, double dist,
+          const Rgb& c) {
   const std::vector<double>::size_type at = cellIndex(x, y, f.width());
   if (depth[at] > dist) {
     f.set(x, y, c);
@@ -87,7 +87,8 @@ void drawBillboard(const BillboardView& view, FrameBuffer& f,
   for (int x = x0; x < x1; ++x) {
     const int col = static_cast<int>((x + 0.5 - left) / sw * sprite.columns());
     for (int y = y0; y < y1; ++y) {
-      const int row = static_cast<int>((y + 0.5 - top) / sh * sprite.rowCount());
+      const int row =
+          static_cast<int>((y + 0.5 - top) / sh * sprite.rowCount());
       Rgb c;
       if (sprite.pixel(col, row, c)) {
         plot(f, depth, x, y, ty, mix(scale(c, view.light), view.haze, fog));

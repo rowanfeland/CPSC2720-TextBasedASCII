@@ -28,9 +28,9 @@ struct RenderInput {
   Camera cam;           ///< Eye position and facing.
   double eyeHeight;     ///< 0.5 on foot, higher when riding.
   SkyState sky;         ///< Time-of-day look.
-  bool riding;          ///< Draw the horse's ears, mane and reins at the bottom.
-  bool showHorse;       ///< Draw the horse standing in the world.
-  Point2 horse;         ///< Where the horse stands (when shown).
+  bool riding;     ///< Draw the horse's ears, mane and reins at the bottom.
+  bool showHorse;  ///< Draw the horse standing in the world.
+  Point2 horse;    ///< Where the horse stands (when shown).
   /**
    * Smoothing: 1 draws one sample per pixel (sharp, jagged edges). 2 draws
    * the view at twice the size and blends the 2 x 2 blocks that sit on an

@@ -136,4 +136,3 @@ TEST(WorldMapTest, FootprintAndOverhangs) {
   EXPECT_TRUE(map.overhangsAt(-1, 0).empty());
   EXPECT_TRUE(map.overhangsAt(0, 99).empty());
 }
-

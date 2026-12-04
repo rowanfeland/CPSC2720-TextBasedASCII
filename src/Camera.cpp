@@ -12,7 +12,7 @@ const double kFieldOfView = 0.66;  // camera plane length; about 66 degrees
 const double kRadius = 0.2;        // space kept clear around the player
 const double kMinMove = 1e-6;      // smaller moves are rounding, not steps
 
-const double kSubStep = 0.25;     // longest move checked at once
+const double kSubStep = 0.25;  // longest move checked at once
 
 /** True if a player centred at (x, y) has room to stand there. */
 bool fits(const WorldMap& map, double x, double y) {

@@ -15,8 +15,8 @@
 #include "LockedRoom.hpp"
 #include "Player.hpp"
 #include "Room.hpp"
-#include "TimeSource.hpp"
 #include "SceneKind.hpp"
+#include "TimeSource.hpp"
 #include "World.hpp"
 #include "WorldBuilder.hpp"
 #include "WorldFiles.hpp"
@@ -100,8 +100,8 @@ struct Harness {
 
   ExteriorGame* play(const std::vector<Key>& keys, bool plain = false) {
     keySource.reset(new FakeKeys(keys));
-    game.reset(new ExteriorGame(map, *world, player, state, registry, *keySource,
-                                screen, plain));
+    game.reset(new ExteriorGame(map, *world, player, state, registry,
+                                *keySource, screen, plain));
     game->run();
     return game.get();
   }
@@ -174,7 +174,8 @@ TEST(ExteriorGameTest, HelpListsCommands) {
 TEST(ExteriorGameTest, DelegatesInventory) {
   Harness h;
   ExteriorGame* g = h.play(typed("inventory"));
-  EXPECT_NE(std::string::npos, g->lastMessage().find("You are carrying nothing."));
+  EXPECT_NE(std::string::npos,
+            g->lastMessage().find("You are carrying nothing."));
 }
 
 TEST(ExteriorGameTest, QuitEnds) {
@@ -336,9 +337,9 @@ namespace {
 
 /** Rides west to the sheriff's door, then faces it (north). */
 std::vector<Key> rideToSheriff() {
-  std::vector<Key> keys = repeat(KeyType::Up, 33);   // riding: x 60.5 -> 27.5
-  keys = join(keys, repeat(KeyType::Right, 6));       // west -> north
-  return join(keys, repeat(KeyType::Up, 2));          // y 17.5 -> 15.5
+  std::vector<Key> keys = repeat(KeyType::Up, 33);  // riding: x 60.5 -> 27.5
+  keys = join(keys, repeat(KeyType::Right, 6));     // west -> north
+  return join(keys, repeat(KeyType::Up, 2));        // y 17.5 -> 15.5
 }
 
 }  // namespace
@@ -422,11 +423,13 @@ TEST(ExteriorGameTest, LockedDoorStaysShut) {
   WorldMap map;
   std::ostringstream warn;
   parseTownMap("......\n.aaa..\n..@...\n", map);
-  parseBuildings("a vault \"VAULT\" 1.2 planks 1,1,1 2,2,2 2,2 S evidence_room\n",
-                 map, warn);
+  parseBuildings(
+      "a vault \"VAULT\" 1.2 planks 1,1,1 2,2,2 2,2 S evidence_room\n", map,
+      warn);
   World world;
-  Room* vault = world.addRoom(std::unique_ptr<Room>(new LockedRoom(
-      "evidence_room", "Evidence Room", "Files.", SceneKind::Indoor, "iron_key")));
+  Room* vault = world.addRoom(std::unique_ptr<Room>(
+      new LockedRoom("evidence_room", "Evidence Room", "Files.",
+                     SceneKind::Indoor, "iron_key")));
   world.setStartRoom(vault);
   CommandRegistry registry;
   CommandRegistry::registerDefaults(registry);
@@ -490,17 +493,21 @@ struct HotelHarness {
   std::unique_ptr<FakeKeys> keys;
   std::unique_ptr<ExteriorGame> game;
 
-  HotelHarness() : world(WorldBuilder::build()), player(world->getStartRoom(), 6),
-                   screen(100, 30) {
+  HotelHarness()
+      : world(WorldBuilder::build()),
+        player(world->getStartRoom(), 6),
+        screen(100, 30) {
     std::ostringstream warn;
     parseTownMap("......\n.aaa..\n..@...\n", map);
-    parseBuildings("a hotel \"HOTEL\" 2.0 planks 1,1,1 2,2,2 2,2 S hotel_lobby\n",
-                   map, warn);
+    parseBuildings(
+        "a hotel \"HOTEL\" 2.0 planks 1,1,1 2,2,2 2,2 S hotel_lobby\n", map,
+        warn);
     CommandRegistry::registerDefaults(registry);
   }
 
   ExteriorGame* play(const std::vector<Key>& more, const char* interior) {
-    keys.reset(new FakeKeys(join(join(typed("dismount"), typed("enter")), more)));
+    keys.reset(
+        new FakeKeys(join(join(typed("dismount"), typed("enter")), more)));
     game.reset(new ExteriorGame(map, *world, player, state, registry, *keys,
                                 screen, false));
     if (interior != nullptr) {
@@ -529,7 +536,8 @@ TEST(ExteriorGameTest, EnterPlacesYouInsideTheDoorFacingIn) {
   EXPECT_NEAR(4.5, g->camera().y(), 1e-9);
   EXPECT_LT(g->camera().dirY(), -0.99);  // facing north, into the room
   EXPECT_NE(std::string::npos, g->lastMessage().find("Exits"));
-  EXPECT_NE(std::string::npos, h.screen.all().find("HOTEL LOBBY   ground floor"));
+  EXPECT_NE(std::string::npos,
+            h.screen.all().find("HOTEL LOBBY   ground floor"));
 }
 
 TEST(ExteriorGameTest, WalkUpTheStairsAndBackDown) {

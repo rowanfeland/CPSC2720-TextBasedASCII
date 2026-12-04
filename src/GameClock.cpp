@@ -7,7 +7,9 @@ namespace {
 
 const long kMinutesPerDay = 24 * 60;
 
-long wrapDay(long m) { return ((m % kMinutesPerDay) + kMinutesPerDay) % kMinutesPerDay; }
+long wrapDay(long m) {
+  return ((m % kMinutesPerDay) + kMinutesPerDay) % kMinutesPerDay;
+}
 
 }  // namespace
 
@@ -21,7 +23,9 @@ GameClock::GameClock(int minutes, int limit)
   }
 }
 
-int GameClock::minutes() const { return static_cast<int>(total_ % kMinutesPerDay); }
+int GameClock::minutes() const {
+  return static_cast<int>(total_ % kMinutesPerDay);
+}
 
 int GameClock::advance(int minutes) {
   if (minutes <= 0) {
@@ -31,7 +35,8 @@ int GameClock::advance(int minutes) {
   if (limit_ >= 0 && next > limit_) {
     next = limit_;
   }
-  const int midnights = static_cast<int>(next / kMinutesPerDay - total_ / kMinutesPerDay);
+  const int midnights =
+      static_cast<int>(next / kMinutesPerDay - total_ / kMinutesPerDay);
   total_ = next;
   return midnights;
 }

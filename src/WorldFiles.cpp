@@ -3,8 +3,8 @@
 #include <dirent.h>
 
 #include <algorithm>
-#include <cmath>
 #include <cctype>
+#include <cmath>
 #include <fstream>
 #include <ostream>
 #include <sstream>
@@ -113,7 +113,8 @@ bool parseBuildingLine(const std::string& line, BuildingDef& b,
     return false;
   }
   bool extrasOk = t.size() >= 10 && t.size() <= 12;
-  for (std::vector<std::string>::size_type i = 10; extrasOk && i < t.size(); ++i) {
+  for (std::vector<std::string>::size_type i = 10; extrasOk && i < t.size();
+       ++i) {
     if (t[i] == "balcony") {
       b.balcony = true;
     } else if (t[i] == "porch") {
@@ -143,7 +144,8 @@ bool parseBuildingLine(const std::string& line, BuildingDef& b,
     why = "door must look like 6,15";
     return false;
   }
-  if (t[8].size() != 1 || std::string("NSEW").find(t[8][0]) == std::string::npos) {
+  if (t[8].size() != 1 ||
+      std::string("NSEW").find(t[8][0]) == std::string::npos) {
     why = "facing must be N, S, E or W";
     return false;
   }
@@ -423,9 +425,8 @@ void validateWorld(WorldMap& map, std::ostream& warn) {
   for (std::vector<BuildingDef>::size_type i = 0; i < buildings.size(); ++i) {
     const BuildingDef& b = buildings[i];
     if (map.isBlocked(b.doorX + 0.5, b.doorY + 0.5)) {
-      warn << "buildings.txt: the door of " << b.id << " (" << b.doorX
-           << "," << b.doorY
-           << ") is on a blocked tile, so it can't be entered.\n";
+      warn << "buildings.txt: the door of " << b.id << " (" << b.doorX << ","
+           << b.doorY << ") is on a blocked tile, so it can't be entered.\n";
       map.disableDoor(i);
     }
   }
@@ -433,9 +434,9 @@ void validateWorld(WorldMap& map, std::ostream& warn) {
 
 namespace {
 
-const double kPostInset = 0.1;     // posts stand this far in from the edge
-const double kPostSpacing = 2.0;   // tiles between posts
-const double kDoorClearance = 0.8; // no post this close to the door
+const double kPostInset = 0.1;      // posts stand this far in from the edge
+const double kPostSpacing = 2.0;    // tiles between posts
+const double kDoorClearance = 0.8;  // no post this close to the door
 
 bool openTile(const WorldMap& map, int x, int y) {
   const char c = map.tile(x, y);
@@ -473,7 +474,7 @@ void addPorches(WorldMap& map) {
     const bool alongX = b.facing == 'N' || b.facing == 'S';
     const int start = alongX ? fp.x : fp.y;
     const int length = alongX ? fp.width : fp.height;
-    int row = 0;  // the row (or column) in front of the facade
+    int row = 0;      // the row (or column) in front of the facade
     double edge = 0;  // where posts stand across it
     switch (b.facing) {
       case 'S':
@@ -514,13 +515,15 @@ void addPorches(WorldMap& map) {
     const double door = (alongX ? b.doorX : b.doorY) + 0.5;
     std::vector<double> spots;
     spots.push_back(start + kPostInset);
-    for (double s = start + kPostSpacing; s < start + length - 1; s += kPostSpacing) {
+    for (double s = start + kPostSpacing; s < start + length - 1;
+         s += kPostSpacing) {
       spots.push_back(s);
     }
     spots.push_back(start + length - kPostInset);
     for (std::vector<double>::size_type k = 0; k < spots.size(); ++k) {
       const int cell = static_cast<int>(std::floor(spots[k]));
-      const bool onSlab = alongX ? openTile(map, cell, row) : openTile(map, row, cell);
+      const bool onSlab =
+          alongX ? openTile(map, cell, row) : openTile(map, row, cell);
       if (!onSlab || std::fabs(spots[k] - door) < kDoorClearance) {
         continue;
       }
@@ -537,7 +540,8 @@ void measureSigns(WorldMap& map) {
   const std::vector<BuildingDef>& buildings = map.buildings();
   for (std::vector<BuildingDef>::size_type i = 0; i < buildings.size(); ++i) {
     const Rect fp = map.footprint(buildings[i].letter);
-    const bool alongX = buildings[i].facing == 'N' || buildings[i].facing == 'S';
+    const bool alongX =
+        buildings[i].facing == 'N' || buildings[i].facing == 'S';
     map.setSignSpan(i, alongX ? fp.x : fp.y, alongX ? fp.width : fp.height);
   }
 }
