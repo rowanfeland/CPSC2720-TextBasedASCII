@@ -19,8 +19,8 @@ TEST(MovementCommandsTest, GoMoves) {
   Player p(&hall, 6);
   GameState s;
   CommandRegistry reg;
-  CommandRegistry::registerDefaults(reg);
-  EXPECT_EQ("", runLine(reg, "go north", p, s));
+  CommandRegistry::registerDefaults(&reg);
+  EXPECT_EQ("", runLine(&reg, "go north", &p, &s));
   EXPECT_EQ(&yard, p.getCurrentRoom());
 }
 
@@ -29,8 +29,8 @@ TEST(MovementCommandsTest, GoNothing) {
   Player p(&hall, 6);
   GameState s;
   CommandRegistry reg;
-  CommandRegistry::registerDefaults(reg);
-  EXPECT_EQ("Go where?", runLine(reg, "go", p, s));
+  CommandRegistry::registerDefaults(&reg);
+  EXPECT_EQ("Go where?", runLine(&reg, "go", &p, &s));
   EXPECT_EQ(&hall, p.getCurrentRoom());
 }
 
@@ -41,8 +41,8 @@ TEST(MovementCommandsTest, GoUnknownExit) {
   Player p(&hall, 6);
   GameState s;
   CommandRegistry reg;
-  CommandRegistry::registerDefaults(reg);
-  EXPECT_EQ("You can't go that way.", runLine(reg, "go sal", p, s));
+  CommandRegistry::registerDefaults(&reg);
+  EXPECT_EQ("You can't go that way.", runLine(&reg, "go sal", &p, &s));
   EXPECT_EQ(&hall, p.getCurrentRoom());
 }
 
@@ -51,8 +51,8 @@ TEST(MovementCommandsTest, QuitSetsFlag) {
   Player p(&hall, 6);
   GameState s;
   CommandRegistry reg;
-  CommandRegistry::registerDefaults(reg);
+  CommandRegistry::registerDefaults(&reg);
   EXPECT_FALSE(s.quitRequested());
-  runLine(reg, "quit", p, s);
+  runLine(&reg, "quit", &p, &s);
   EXPECT_TRUE(s.quitRequested());
 }

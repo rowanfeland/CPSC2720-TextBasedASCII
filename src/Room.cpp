@@ -73,7 +73,7 @@ const Item* Room::findItem(const std::string& word) const {
 
 bool Room::itemsVisible() const { return true; }
 
-bool Room::canEnter(std::string& why) const {
+bool Room::canEnter(std::string* why) const {
   (void)why;
   return true;
 }

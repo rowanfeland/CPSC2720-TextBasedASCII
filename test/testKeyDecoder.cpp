@@ -8,10 +8,10 @@
 
 namespace {
 
-std::vector<Key> feedAll(KeyDecoder& d, const std::string& bytes) {
+std::vector<Key> feedAll(KeyDecoder* d, const std::string& bytes) {
   std::vector<Key> out;
   for (std::string::size_type i = 0; i < bytes.size(); ++i) {
-    std::vector<Key> keys = d.feed(bytes[i]);
+    std::vector<Key> keys = d->feed(bytes[i]);
     out.insert(out.end(), keys.begin(), keys.end());
   }
   return out;
@@ -21,7 +21,7 @@ std::vector<Key> feedAll(KeyDecoder& d, const std::string& bytes) {
 
 TEST(KeyDecoderTest, Arrows) {
   KeyDecoder d;
-  std::vector<Key> keys = feedAll(d, "\033[A\033[B\033[C\033[D");
+  std::vector<Key> keys = feedAll(&d, "\033[A\033[B\033[C\033[D");
   ASSERT_EQ(4u, keys.size());
   EXPECT_EQ(KeyType::Up, keys[0].type);
   EXPECT_EQ(KeyType::Down, keys[1].type);
@@ -40,14 +40,14 @@ TEST(KeyDecoderTest, SplitEscape) {
 
 TEST(KeyDecoderTest, ModifiedArrow) {
   KeyDecoder d;
-  std::vector<Key> keys = feedAll(d, "\033[1;5C");
+  std::vector<Key> keys = feedAll(&d, "\033[1;5C");
   ASSERT_EQ(1u, keys.size());
   EXPECT_EQ(KeyType::Right, keys[0].type);
 }
 
 TEST(KeyDecoderTest, PrintableChars) {
   KeyDecoder d;
-  std::vector<Key> keys = feedAll(d, "Hi ");
+  std::vector<Key> keys = feedAll(&d, "Hi ");
   ASSERT_EQ(3u, keys.size());
   EXPECT_EQ(KeyType::Char, keys[0].type);
   EXPECT_EQ('H', keys[0].ch);
@@ -56,7 +56,7 @@ TEST(KeyDecoderTest, PrintableChars) {
 
 TEST(KeyDecoderTest, BackspaceEnterEof) {
   KeyDecoder d;
-  std::vector<Key> keys = feedAll(d, std::string("\x7f\x08\r\n\x04", 5));
+  std::vector<Key> keys = feedAll(&d, std::string("\x7f\x08\r\n\x04", 5));
   ASSERT_EQ(5u, keys.size());
   EXPECT_EQ(KeyType::Backspace, keys[0].type);
   EXPECT_EQ(KeyType::Backspace, keys[1].type);
@@ -67,14 +67,14 @@ TEST(KeyDecoderTest, BackspaceEnterEof) {
 
 TEST(KeyDecoderTest, UnknownSequenceIsNone) {
   KeyDecoder d;
-  std::vector<Key> keys = feedAll(d, "\033[Z");
+  std::vector<Key> keys = feedAll(&d, "\033[Z");
   ASSERT_EQ(1u, keys.size());
   EXPECT_EQ(KeyType::None, keys[0].type);
 }
 
 TEST(KeyDecoderTest, LoneEscapeThenChar) {
   KeyDecoder d;
-  std::vector<Key> keys = feedAll(d, "\033x");
+  std::vector<Key> keys = feedAll(&d, "\033x");
   ASSERT_EQ(2u, keys.size());
   EXPECT_EQ(KeyType::None, keys[0].type);
   EXPECT_EQ(KeyType::Char, keys[1].type);

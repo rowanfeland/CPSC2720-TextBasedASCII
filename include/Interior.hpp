@@ -59,7 +59,7 @@ class Interior {
   Cell cell(int x, int y, int level) const;
 
   /** @brief Staircase details for a Stairs cell (false for other cells). */
-  bool stairs(int x, int y, int level, StairStep& out) const;
+  bool stairs(int x, int y, int level, StairStep* out) const;
 
   /** @brief Height of the stairs surface at (px, py) on a Stairs cell. */
   double stairsHeight(int x, int y, int level, double px, double py) const;
@@ -70,21 +70,21 @@ class Interior {
    * @return false if there is none within kStepHeight of z (a wall, a hole
    *         or a drop).
    */
-  bool surfaceAt(double x, double y, double z, double& out) const;
+  bool surfaceAt(double x, double y, double z, double* out) const;
 
   /**
    * @brief True if someone at height z fits at (x, y): the centre and the
    * four corners of a 0.4-wide box all have a surface within a step, and no
    * blocking prop on that floor is in the way. newZ is the standing height.
    */
-  bool canStand(double x, double y, double z, double& newZ) const;
+  bool canStand(double x, double y, double z, double* newZ) const;
 
   /**
    * @brief Walks the camera forward (or back) like Camera::step, climbing
    * stairs smoothly. z is the standing height, updated as you go.
    * @return true if the position changed.
    */
-  bool walk(Camera& cam, double& z, double distance) const;
+  bool walk(Camera* cam, double* z, double distance) const;
 
   /** @brief Which floor height z is on. */
   int levelAt(double z) const;
@@ -153,7 +153,7 @@ std::string defaultInteriorText(const BuildingDef& b, const Rect& footprint);
  *         has no door with floor beside it.
  */
 bool parseInterior(const std::string& text, const BuildingDef& b,
-                   const WorldMap& town, const std::string& name, Interior& out,
+                   const WorldMap& town, const std::string& name, Interior* out,
                    std::ostream& warn);
 
 /** @brief The plain box for b, sized from its footprint on town. */

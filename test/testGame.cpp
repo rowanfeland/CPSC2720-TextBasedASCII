@@ -24,14 +24,14 @@ struct Harness {
   FakeDisplay display;
 
   Harness() : world(WorldBuilder::build()) {
-    CommandRegistry::registerDefaults(reg);
+    CommandRegistry::registerDefaults(&reg);
   }
 
   /** Plays the given lines and returns the player at the end. */
   Player play(const std::vector<std::string>& lines) {
     Player player(world->getStartRoom(), 6);
     FakeInput input(lines);
-    Game game(*world, player, state, reg, scenes, display, input,
+    Game game(world.get(), &player, &state, &reg, scenes, display, input,
               ColourMode::Plain);
     game.run();
     return player;

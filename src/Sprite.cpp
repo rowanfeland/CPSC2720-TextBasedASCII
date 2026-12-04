@@ -11,13 +11,13 @@
 
 namespace {
 
-bool readNumber(std::istream& in, double& out) {
+bool readNumber(std::istream& in, double* out) {
   std::string token;
   if (!(in >> token)) {
     return false;
   }
   std::istringstream number(token);
-  number >> out;
+  number >> *out;
   return !number.fail() && number.eof();
 }
 
@@ -31,7 +31,7 @@ int Sprite::columns() const {
 
 int Sprite::rowCount() const { return static_cast<int>(rows.size()); }
 
-bool Sprite::pixel(int col, int row, Rgb& out) const {
+bool Sprite::pixel(int col, int row, Rgb* out) const {
   if (row < 0 || row >= rowCount() || col < 0 || col >= columns()) {
     return false;
   }
@@ -39,11 +39,11 @@ bool Sprite::pixel(int col, int row, Rgb& out) const {
   if (it == palette.end()) {
     return false;
   }
-  out = it->second;
+  *out = it->second;
   return true;
 }
 
-bool parseSprite(const std::string& text, Sprite& out, std::string& why) {
+bool parseSprite(const std::string& text, Sprite* out, std::string* why) {
   Sprite s;
   bool haveSize = false;
   std::istringstream in(text);
@@ -59,9 +59,9 @@ bool parseSprite(const std::string& text, Sprite& out, std::string& why) {
     }
     if (line.compare(first, 5, "size ") == 0) {
       std::istringstream size(line.substr(first + 5));
-      if (!readNumber(size, s.width) || !readNumber(size, s.height) ||
+      if (!readNumber(size, &s.width) || !readNumber(size, &s.height) ||
           s.width <= 0 || s.height <= 0) {
-        why = "size line must look like: size 2.0 1.25";
+        *why = "size line must look like: size 2.0 1.25";
         return false;
       }
       haveSize = true;
@@ -74,8 +74,8 @@ bool parseSprite(const std::string& text, Sprite& out, std::string& why) {
       if (kind == "base" || kind == "trim") {
         Tint t;
         t.trim = kind == "trim";
-        if (!readNumber(word, t.scale) || t.scale < 0) {
-          why = "tint line must look like: B = base 0.8";
+        if (!readNumber(word, &t.scale) || t.scale < 0) {
+          *why = "tint line must look like: B = base 0.8";
           return false;
         }
         s.tints[line[first]] = t;
@@ -84,8 +84,9 @@ bool parseSprite(const std::string& text, Sprite& out, std::string& why) {
       double r = 0;
       double g = 0;
       double b = 0;
-      if (!readNumber(rgb, r) || !readNumber(rgb, g) || !readNumber(rgb, b)) {
-        why = "colour line must look like: B = 122 74 40 (or B = base 0.8)";
+      if (!readNumber(rgb, &r) || !readNumber(rgb, &g) ||
+          !readNumber(rgb, &b)) {
+        *why = "colour line must look like: B = 122 74 40 (or B = base 0.8)";
         return false;
       }
       s.palette[line[first]] =
@@ -97,22 +98,22 @@ bool parseSprite(const std::string& text, Sprite& out, std::string& why) {
     }
   }
   if (!haveSize) {
-    why = "missing size line";
+    *why = "missing size line";
     return false;
   }
   if (s.rows.empty()) {
-    why = "no pixel rows";
+    *why = "no pixel rows";
     return false;
   }
   for (std::vector<std::string>::size_type i = 0; i < s.rows.size(); ++i) {
     s.rows[i].resize(widest, '.');
   }
-  out = s;
+  *out = s;
   return true;
 }
 
 bool textureTexel(const Sprite& t, double u, double v, const Rgb& base,
-                  const Rgb& trim, Rgb& out) {
+                  const Rgb& trim, Rgb* out) {
   if (t.columns() == 0 || t.width <= 0 || t.height <= 0) {
     return false;
   }
@@ -126,7 +127,7 @@ bool textureTexel(const Sprite& t, double u, double v, const Rgb& base,
                        [static_cast<std::string::size_type>(col)];
   const std::map<char, Tint>::const_iterator tint = t.tints.find(c);
   if (tint != t.tints.end()) {
-    out = scale(tint->second.trim ? trim : base, tint->second.scale);
+    *out = scale(tint->second.trim ? trim : base, tint->second.scale);
     return true;
   }
   return t.pixel(col, row, out);

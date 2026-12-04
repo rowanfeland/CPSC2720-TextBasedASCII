@@ -24,9 +24,9 @@ const double kPi = 3.14159265358979323846;
 WorldMap mapFrom(const char* tiles) {
   WorldMap map;
   std::ostringstream warn;
-  parseTownMap(tiles, map);
+  parseTownMap(tiles, &map);
   parseBuildings(
-      "a shed \"SHED\" 1.2 planks 150,90,60 230,220,190 3,4 S shed\n", map,
+      "a shed \"SHED\" 1.2 planks 150,90,60 230,220,190 3,4 S shed\n", &map,
       warn);
   return map;
 }
@@ -50,7 +50,7 @@ TEST(RaycasterTest, SkyAboveHorizon) {
   in.sky = daySky();
   FrameBuffer fb(80, 40);
   std::vector<double> depth;
-  renderView(in, fb, depth);
+  renderView(in, &fb, &depth);
   EXPECT_TRUE(fb.get(0, 0) == in.sky.top);
   EXPECT_TRUE(fb.get(40, 0) == in.sky.top);
 }
@@ -61,7 +61,7 @@ TEST(RaycasterTest, OpenDesertNoWall) {
   in.sky = daySky();
   FrameBuffer fb(40, 20);
   std::vector<double> depth;
-  renderView(in, fb, depth);
+  renderView(in, &fb, &depth);
   ASSERT_EQ(40u * 20u, depth.size());
   for (double d : depth) {
     EXPECT_GT(d, 1e8);
@@ -81,7 +81,7 @@ TEST(RaycasterTest, WallAhead) {
   in.sky = daySky();
   FrameBuffer fb(80, 40);
   std::vector<double> depth;
-  renderView(in, fb, depth);
+  renderView(in, &fb, &depth);
   const int horizonRow = static_cast<int>(40 * kHorizonFraction);
   EXPECT_NEAR(1.5, depth[horizonRow * 80 + 40], 0.05);
   EXPECT_FALSE(fb.get(40, horizonRow) == in.sky.horizon);
@@ -125,8 +125,8 @@ TEST(RaycasterTest, FogFarther) {
   RenderInput inb(b, Camera(b.start().x, b.start().y, -kPi / 2));
   ina.sky = daySky();
   inb.sky = daySky();
-  renderView(ina, fa, depth);
-  renderView(inb, fbuf, depth);
+  renderView(ina, &fa, &depth);
+  renderView(inb, &fbuf, &depth);
   const int row = static_cast<int>(40 * kHorizonFraction);
   EXPECT_LT(distance(fbuf.get(40, row), inb.sky.horizon),
             distance(fa.get(40, row), ina.sky.horizon));
@@ -138,8 +138,8 @@ TEST(RaycasterTest, DeterministicFrame) {
   FrameBuffer one(60, 30);
   FrameBuffer two(60, 30);
   std::vector<double> depth;
-  renderView(in, one, depth);
-  renderView(in, two, depth);
+  renderView(in, &one, &depth);
+  renderView(in, &two, &depth);
   for (int y = 0; y < 30; ++y) {
     for (int x = 0; x < 60; ++x) {
       ASSERT_TRUE(one.get(x, y) == two.get(x, y));
@@ -154,9 +154,9 @@ TEST(RaycasterTest, DarkerAtLowLight) {
   FrameBuffer bright(40, 20);
   FrameBuffer dark(40, 20);
   std::vector<double> depth;
-  renderView(in, bright, depth);
+  renderView(in, &bright, &depth);
   in.sky.light = 0.2;
-  renderView(in, dark, depth);
+  renderView(in, &dark, &depth);
   const Rgb b = bright.get(20, 19);
   const Rgb d = dark.get(20, 19);
   EXPECT_LT(d.r + d.g + d.b, b.r + b.g + b.b);
@@ -168,7 +168,7 @@ TEST(RaycasterTest, SunDrawnWhenFacingIt) {
   in.sky = SkyState();  // sunset: sun low in the west
   FrameBuffer fb(80, 40);
   std::vector<double> depth;
-  renderView(in, fb, depth);
+  renderView(in, &fb, &depth);
   bool sunPixel = false;
   for (int y = 0; y < 20; ++y) {
     for (int x = 30; x < 50; ++x) {
@@ -184,10 +184,10 @@ WorldMap mapWithPost(const char* tiles) {
   WorldMap map = mapFrom(tiles);
   Sprite post;
   std::string why;
-  parseSprite("size 1.0 1.0\nR = 200 10 10\nRR\nRR\n", post, why);
+  parseSprite("size 1.0 1.0\nR = 200 10 10\nRR\nRR\n", &post, &why);
   map.addSprite("post", post);
   std::ostringstream warn;
-  parseProps("post 3.5 1.5 no\n", map, warn);
+  parseProps("post 3.5 1.5 no\n", &map, warn);
   return map;
 }
 
@@ -200,7 +200,7 @@ TEST(RaycasterTest, SpriteVisible) {
   in.sky = daySky();
   FrameBuffer fb(80, 40);
   std::vector<double> depth;
-  renderView(in, fb, depth);
+  renderView(in, &fb, &depth);
   const int row = static_cast<int>(40 * kHorizonFraction) + 2;
   EXPECT_GT(fb.get(40, row).r, 150);
   EXPECT_LT(fb.get(40, row).g, 60);
@@ -217,7 +217,7 @@ TEST(RaycasterTest, SpriteHiddenBehindWall) {
   in.sky = daySky();
   FrameBuffer fb(80, 40);
   std::vector<double> depth;
-  renderView(in, fb, depth);
+  renderView(in, &fb, &depth);
   const int row = static_cast<int>(40 * kHorizonFraction) + 2;
   EXPECT_FALSE(fb.get(40, row).r > 150 && fb.get(40, row).g < 60);
 }
@@ -232,9 +232,9 @@ TEST(RaycasterTest, HorseDrawnWhenShown) {
   FrameBuffer with(80, 40);
   FrameBuffer without(80, 40);
   std::vector<double> depth;
-  renderView(in, with, depth);
+  renderView(in, &with, &depth);
   in.showHorse = false;
-  renderView(in, without, depth);
+  renderView(in, &without, &depth);
   int changed = 0;
   for (int y = 0; y < 40; ++y) {
     for (int x = 0; x < 80; ++x) {
@@ -251,9 +251,9 @@ TEST(RaycasterTest, RidingOverlayAtBottom) {
   FrameBuffer foot(80, 40);
   FrameBuffer riding(80, 40);
   std::vector<double> depth;
-  renderView(in, foot, depth);
+  renderView(in, &foot, &depth);
   in.riding = true;
-  renderView(in, riding, depth);
+  renderView(in, &riding, &depth);
   EXPECT_FALSE(foot.get(40, 39) == riding.get(40, 39));
   EXPECT_TRUE(foot.get(2, 2) == riding.get(2, 2));
 }
@@ -267,7 +267,7 @@ TEST(RaycasterTest, NightHasStarsAndLitWindows) {
   in.sky = sky.sample(1 * 60);
   FrameBuffer fb(160, 80);
   std::vector<double> depth;
-  renderView(in, fb, depth);
+  renderView(in, &fb, &depth);
   int lamps = 0;
   int stars = 0;
   for (int y = 0; y < 80; ++y) {
@@ -293,17 +293,17 @@ TEST(WallTexturesTest, DoorAndWindowOnFacade) {
   b.doorY = 4;
   b.facing = 'S';
   bool glows = false;
-  const Rgb door = wallTexel(b, 3.5, 0.3, true, false, glows);
-  const Rgb plank = wallTexel(b, 2.05, 0.3, true, false, glows);
+  const Rgb door = wallTexel(b, 3.5, 0.3, true, false, &glows);
+  const Rgb plank = wallTexel(b, 2.05, 0.3, true, false, &glows);
   EXPECT_FALSE(door == plank);
-  const Rgb dayWindow = wallTexel(b, 2.5, 0.6, true, false, glows);
+  const Rgb dayWindow = wallTexel(b, 2.5, 0.6, true, false, &glows);
   EXPECT_FALSE(glows);
-  wallTexel(b, 2.5, 0.6, true, true, glows);
+  wallTexel(b, 2.5, 0.6, true, true, &glows);
   (void)dayWindow;
   // At night at least some windows glow.
   bool anyGlow = false;
   for (int cell = 0; cell < 12; ++cell) {
-    wallTexel(b, cell + 0.5, 0.6, true, true, glows);
+    wallTexel(b, cell + 0.5, 0.6, true, true, &glows);
     anyGlow = anyGlow || glows;
   }
   EXPECT_TRUE(anyGlow);
@@ -335,12 +335,12 @@ TEST(WallTexturesTest, WindowsOnEveryStorey) {
   const BuildingDef three = tallShed(2.7, false);
   for (int storey = 0; storey < 3; ++storey) {
     const double mid = 0.38 + kStoreyHeight * storey + 0.2;
-    EXPECT_TRUE(wallTexel(three, 2.5, mid, true, false, glows) == kGlassColour)
+    EXPECT_TRUE(wallTexel(three, 2.5, mid, true, false, &glows) == kGlassColour)
         << "storey " << storey;
   }
   const BuildingDef two = tallShed(2.0, false);
   const double thirdMid = 0.38 + kStoreyHeight * 2 + 0.2;
-  EXPECT_FALSE(wallTexel(two, 2.5, thirdMid, true, false, glows) ==
+  EXPECT_FALSE(wallTexel(two, 2.5, thirdMid, true, false, &glows) ==
                kGlassColour);
 }
 
@@ -357,12 +357,12 @@ TEST(WallTexturesTest, StoreysAndBalconyHeights) {
 
 TEST(WallTexturesTest, RailingHasPostsTopRailAndGaps) {
   Rgb c;
-  EXPECT_TRUE(railTexel(0.01, 0.1, c));  // a post
+  EXPECT_TRUE(railTexel(0.01, 0.1, &c));  // a post
   EXPECT_TRUE(c == kRailColour);
-  EXPECT_TRUE(railTexel(0.5, kRailHeight - 0.02, c));   // top rail
-  EXPECT_FALSE(railTexel(0.1, 0.1, c));                 // gap between posts
-  EXPECT_FALSE(railTexel(0.05, kRailHeight + 0.1, c));  // above the railing
-  EXPECT_FALSE(railTexel(0.05, -0.1, c));
+  EXPECT_TRUE(railTexel(0.5, kRailHeight - 0.02, &c));   // top rail
+  EXPECT_FALSE(railTexel(0.1, 0.1, &c));                 // gap between posts
+  EXPECT_FALSE(railTexel(0.05, kRailHeight + 0.1, &c));  // above the railing
+  EXPECT_FALSE(railTexel(0.05, -0.1, &c));
 }
 
 TEST(WallTexturesTest, InsideStyles) {
@@ -371,29 +371,29 @@ TEST(WallTexturesTest, InsideStyles) {
   b.style = "inside";
   // Front wall (facade) has windows on even cells: bright by day, dark at
   // night.
-  const Rgb day = wallTexel(b, 2.5, 0.6, true, false, glows);
+  const Rgb day = wallTexel(b, 2.5, 0.6, true, false, &glows);
   EXPECT_TRUE(glows);
-  const Rgb night = wallTexel(b, 2.5, 0.6, true, true, glows);
+  const Rgb night = wallTexel(b, 2.5, 0.6, true, true, &glows);
   EXPECT_FALSE(glows);
   EXPECT_GT(day.r, night.r);
-  EXPECT_FALSE(wallTexel(b, 3.5, 0.6, true, false, glows) == day);  // odd cell
-  EXPECT_FALSE(wallTexel(b, 2.5, 0.6, false, false, glows) ==
-               day);                             // side wall
-  wallTexel(b, 2.5, 0.2, false, false, glows);   // wainscot
-  wallTexel(b, 2.5, 0.02, false, false, glows);  // skirting
+  EXPECT_FALSE(wallTexel(b, 3.5, 0.6, true, false, &glows) == day);  // odd cell
+  EXPECT_FALSE(wallTexel(b, 2.5, 0.6, false, false, &glows) ==
+               day);                              // side wall
+  wallTexel(b, 2.5, 0.2, false, false, &glows);   // wainscot
+  wallTexel(b, 2.5, 0.02, false, false, &glows);  // skirting
   b.style = "inside_door";
-  const Rgb door = wallTexel(b, 2.5, 0.4, false, false, glows);
-  EXPECT_FALSE(door == wallTexel(b, 2.05, 0.4, false, false, glows));
-  wallTexel(b, 2.68, 0.42, false, false, glows);  // knob
-  wallTexel(b, 2.5, 0.95, false, false, glows);   // wall above the door
+  const Rgb door = wallTexel(b, 2.5, 0.4, false, false, &glows);
+  EXPECT_FALSE(door == wallTexel(b, 2.05, 0.4, false, false, &glows));
+  wallTexel(b, 2.68, 0.42, false, false, &glows);  // knob
+  wallTexel(b, 2.5, 0.95, false, false, &glows);   // wall above the door
   // With a texture, inside walls and the wall around the door use it.
   Sprite plain;
   std::string why;
-  ASSERT_TRUE(parseSprite("size 1 1\nA = 9 9 9\nA\n", plain, why));
-  EXPECT_TRUE(wallTexel(b, 2.5, 0.95, false, false, glows, &plain) ==
+  ASSERT_TRUE(parseSprite("size 1 1\nA = 9 9 9\nA\n", &plain, &why));
+  EXPECT_TRUE(wallTexel(b, 2.5, 0.95, false, false, &glows, &plain) ==
               Rgb(9, 9, 9));
   b.style = "inside";
-  EXPECT_TRUE(wallTexel(b, 3.5, 0.2, false, false, glows, &plain) ==
+  EXPECT_TRUE(wallTexel(b, 3.5, 0.2, false, false, &glows, &plain) ==
               Rgb(9, 9, 9));
 }
 
@@ -412,8 +412,8 @@ TEST(WallTexturesTest, EveryStyleProducesColour) {
     b.facing = 'E';
     bool glows = false;
     for (double v = 0.05; v < 1.5; v += 0.1) {
-      wallTexel(b, 0.5, v, true, true, glows);
-      wallTexel(b, 3.5, v, false, false, glows);
+      wallTexel(b, 0.5, v, true, true, &glows);
+      wallTexel(b, 3.5, v, false, false, &glows);
     }
   }
   SUCCEED();
@@ -432,14 +432,14 @@ TEST(RaycasterTest, PorchRoofOverheadAndRailingAhead) {
   in.sky = daySky();
   FrameBuffer fb(80, 40);
   std::vector<double> depth;
-  renderView(in, fb, depth);
+  renderView(in, &fb, &depth);
   EXPECT_FALSE(fb.get(40, 0) == in.sky.top);  // under the porch roof
   EXPECT_LT(depth[40], 1.0);
 
   // Standing outside, the porch edge and underside ahead hide the sky.
   RenderInput out(map, Camera(0.5, 1.5, 0.0));
   out.sky = daySky();
-  renderView(out, fb, depth);
+  renderView(out, &fb, &depth);
   bool slabSeen = false;
   for (int y = 0; y < 17; ++y) {
     const double d = depth[static_cast<std::size_t>(y) * 80 + 40];
@@ -457,7 +457,7 @@ TEST(RaycasterTest, EyeAboveSlabSeesItsTop) {
   in.sky = daySky();
   FrameBuffer fb(80, 40);
   std::vector<double> depth;
-  renderView(in, fb, depth);
+  renderView(in, &fb, &depth);
   bool seen = false;
   for (int y = 20; y < 40; ++y) {
     const double d = depth[static_cast<std::size_t>(y) * 80 + 40];
@@ -472,13 +472,13 @@ TEST(RaycasterTest, SmoothingBlendsEdgesAndKeepsTexturesSharp) {
   sharp.sky = daySky();
   FrameBuffer big(80, 40);
   std::vector<double> bigDepth;
-  renderView(sharp, big, bigDepth);
+  renderView(sharp, &big, &bigDepth);
 
   RenderInput smooth = sharp;
   smooth.smoothing = 2;
   FrameBuffer small(40, 20);
   std::vector<double> depth;
-  renderView(smooth, small, depth);
+  renderView(smooth, &small, &depth);
   ASSERT_EQ(800u, depth.size());
   int blended = 0;
   int crisp = 0;
@@ -519,14 +519,14 @@ TEST(RaycasterTest, SmoothingIsClamped) {
   FrameBuffer b(30, 16);
   std::vector<double> depth;
   in.smoothing = 0;
-  renderView(in, a, depth);
+  renderView(in, &a, &depth);
   in.smoothing = 1;
-  renderView(in, b, depth);
+  renderView(in, &b, &depth);
   EXPECT_TRUE(a.get(15, 8) == b.get(15, 8));
   in.smoothing = 99;
-  renderView(in, a, depth);
+  renderView(in, &a, &depth);
   in.smoothing = kMaxSmoothing;
-  renderView(in, b, depth);
+  renderView(in, &b, &depth);
   for (int y = 0; y < 16; ++y) {
     for (int x = 0; x < 30; ++x) {
       EXPECT_TRUE(a.get(x, y) == b.get(x, y));
@@ -544,7 +544,7 @@ TEST(RaycasterTest, SmoothedStarsStayBright) {
   in.smoothing = 2;
   FrameBuffer fb(120, 60);
   std::vector<double> depth;
-  renderView(in, fb, depth);
+  renderView(in, &fb, &depth);
   int brightest = 0;
   for (int y = 0; y < 20; ++y) {
     for (int x = 0; x < 120; ++x) {
@@ -562,12 +562,12 @@ TEST(RaycasterTest, TallPixelsKeepTheSameShape) {
   square.sky = daySky();
   FrameBuffer a(40, 30);
   std::vector<double> depthA;
-  renderView(square, a, depthA);
+  renderView(square, &a, &depthA);
   RenderInput tall = square;
   tall.pixelAspect = 2.0;
   FrameBuffer b(80, 30);
   std::vector<double> depthB;
-  renderView(tall, b, depthB);
+  renderView(tall, &b, &depthB);
   int same = 0;
   for (int y = 0; y < 30; ++y) {
     for (int x = 0; x < 40; ++x) {
@@ -585,7 +585,7 @@ TEST(RaycasterTest, TallPixelsSunAndRiding) {
   in.pixelAspect = 2.0;
   FrameBuffer fb(160, 40);
   std::vector<double> depth;
-  renderView(in, fb, depth);
+  renderView(in, &fb, &depth);
   bool sun = false;
   for (int y = 0; y < 17; ++y) {
     for (int x = 0; x < 160; ++x) {

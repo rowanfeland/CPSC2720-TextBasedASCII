@@ -33,7 +33,7 @@ struct InteriorView {
  * @brief Draws the view. Pure: the same input always gives the same pixels.
  * @param depth Resized to width x height; distance per pixel.
  */
-void renderInterior(const InteriorView& v, FrameBuffer& frame,
-                    std::vector<double>& depth);
+void renderInterior(const InteriorView& v, FrameBuffer* frame,
+                    std::vector<double>* depth);
 
 #endif  // INTERIORRENDERER_HPP_INCLUDED

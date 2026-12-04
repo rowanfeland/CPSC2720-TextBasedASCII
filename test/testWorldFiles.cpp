@@ -11,10 +11,10 @@
 TEST(WorldFilesTest, ParsesBuildingLine) {
   WorldMap map;
   std::ostringstream warn;
-  parseTownMap("aa\n..\n", map);
+  parseTownMap("aa\n..\n", &map);
   ASSERT_EQ(1, parseBuildings("a store \"GENERAL STORE\" 1.5 planks 104,132,94 "
                               "235,225,195 1,1 N general_store\n",
-                              map, warn));
+                              &map, warn));
   const BuildingDef* b = map.buildingAt(0, 0);
   ASSERT_NE(nullptr, b);
   EXPECT_EQ('a', b->letter);
@@ -34,14 +34,14 @@ TEST(WorldFilesTest, ParsesBuildingLine) {
 TEST(WorldFilesTest, OptionalBalconyAndPorch) {
   WorldMap map;
   std::ostringstream warn;
-  parseTownMap("abcd\n....\n", map);
+  parseTownMap("abcd\n....\n", &map);
   EXPECT_EQ(3,
             parseBuildings(
                 "a hotel \"HOTEL\" 2.0 planks 1,2,3 4,5,6 0,1 S hotel balcony\n"
                 "b shed \"SHED\" 1.0 planks 1,2,3 4,5,6 1,1 S shed porch\n"
                 "c inn \"INN\" 2.0 planks 1,2,3 4,5,6 2,1 S inn porch balcony\n"
                 "d hut \"HUT\" 1.0 planks 1,2,3 4,5,6 3,1 S hut garage\n",
-                map, warn));
+                &map, warn));
   EXPECT_TRUE(map.buildingAt(0, 0)->balcony);
   EXPECT_FALSE(map.buildingAt(0, 0)->porch);
   EXPECT_TRUE(map.buildingAt(1, 0)->porch);
@@ -62,7 +62,7 @@ TEST(WorldFilesTest, MalformedBuildingSkipped) {
       "ee shed \"SHED\" 1 planks 1,2,3 4,5,6 1,1 S room\n"    // bad letter
       "f shed \"SHED 1 planks 1,2,3 4,5,6 1,1 S room\n"       // open quote
       "g shed\n";                                             // too short
-  EXPECT_EQ(0, parseBuildings(text, map, warn));
+  EXPECT_EQ(0, parseBuildings(text, &map, warn));
   EXPECT_NE(std::string::npos, warn.str().find("line 1"));
   EXPECT_NE(std::string::npos, warn.str().find("line 7"));
 }
@@ -71,7 +71,7 @@ TEST(WorldFilesTest, MalformedZoneSkipped) {
   WorldMap map;
   std::ostringstream warn;
   EXPECT_EQ(1, parseZones("good 0 0 1 1 Fine.\nbad x 0 1 1 Nope.\nshort 1 2\n",
-                          map, warn));
+                          &map, warn));
   EXPECT_NE(std::string::npos, warn.str().find("line 2"));
   EXPECT_NE(std::string::npos, warn.str().find("line 3"));
 }
@@ -95,10 +95,10 @@ TEST(WorldFilesTest, LoadsShippedWorld) {
 TEST(WorldFilesTest, BlockedDoorDisabledWithWarning) {
   WorldMap map;
   std::ostringstream warn;
-  parseTownMap("....\n.aa.\n.aa.\n.@..\n", map);
-  parseBuildings("a shed \"SHED\" 1 planks 1,1,1 2,2,2 1,1 S shed\n", map,
+  parseTownMap("....\n.aa.\n.aa.\n.@..\n", &map);
+  parseBuildings("a shed \"SHED\" 1 planks 1,1,1 2,2,2 1,1 S shed\n", &map,
                  warn);
-  validateWorld(map, warn);
+  validateWorld(&map, warn);
   EXPECT_NE(std::string::npos, warn.str().find("shed"));
   EXPECT_EQ(nullptr, map.doorNear(1.5, 1.5, 3.0));
 }
@@ -106,10 +106,10 @@ TEST(WorldFilesTest, BlockedDoorDisabledWithWarning) {
 TEST(WorldFilesTest, GoodDoorKept) {
   WorldMap map;
   std::ostringstream warn;
-  parseTownMap("....\n.aa.\n.aa.\n.@..\n", map);
-  parseBuildings("a shed \"SHED\" 1 planks 1,1,1 2,2,2 1,3 S shed\n", map,
+  parseTownMap("....\n.aa.\n.aa.\n.@..\n", &map);
+  parseBuildings("a shed \"SHED\" 1 planks 1,1,1 2,2,2 1,3 S shed\n", &map,
                  warn);
-  validateWorld(map, warn);
+  validateWorld(&map, warn);
   EXPECT_EQ("", warn.str());
   EXPECT_NE(nullptr, map.doorNear(1.5, 3.5, 1.0));
 }
@@ -128,7 +128,7 @@ TEST(WorldFilesTest, ParsesSettings) {
                              "start_time 06:15\n"
                              "night_ends 03:30\n"
                              "minutes_per_real_minute 45\n",
-                             map, warn));
+                             &map, warn));
   EXPECT_EQ("", warn.str());
   EXPECT_EQ(6 * 60 + 15, map.settings().startMinutes);
   EXPECT_EQ(3 * 60 + 30, map.settings().nightEndsMinutes);
@@ -142,7 +142,7 @@ TEST(WorldFilesTest, MalformedSettingSkipped) {
                              "minutes_per_real_minute fast\n"
                              "minutes_per_real_minute -5\n"
                              "colour blue\n",
-                             map, warn));
+                             &map, warn));
   EXPECT_NE(std::string::npos, warn.str().find("line 4"));
   EXPECT_EQ(17 * 60 + 30, map.settings().startMinutes);  // defaults kept
   EXPECT_DOUBLE_EQ(30.0, map.settings().minutesPerRealMinute);
@@ -161,13 +161,13 @@ TEST(WorldFilesTest, ShippedSettings) {
 TEST(WorldFilesTest, PixelAndSmoothingSettings) {
   WorldMap map;
   std::ostringstream warn;
-  EXPECT_EQ(2, parseSettings("pixels half\nsmooth_edges yes\n", map, warn));
+  EXPECT_EQ(2, parseSettings("pixels half\nsmooth_edges yes\n", &map, warn));
   EXPECT_FALSE(map.settings().quadrantPixels);
   EXPECT_TRUE(map.settings().smoothEdges);
-  EXPECT_EQ(2, parseSettings("pixels quadrant\nsmooth_edges no\n", map, warn));
+  EXPECT_EQ(2, parseSettings("pixels quadrant\nsmooth_edges no\n", &map, warn));
   EXPECT_TRUE(map.settings().quadrantPixels);
   EXPECT_FALSE(map.settings().smoothEdges);
-  EXPECT_EQ(0, parseSettings("pixels tiny\nsmooth_edges maybe\n", map, warn));
+  EXPECT_EQ(0, parseSettings("pixels tiny\nsmooth_edges maybe\n", &map, warn));
   EXPECT_NE(std::string::npos, warn.str().find("pixels quadrant|half"));
 }
 
@@ -183,10 +183,10 @@ TEST(WorldFilesTest, MissingDirFallsBack) {
 TEST(WorldFilesTest, PorchRoofAndPostsInFrontOfFacade) {
   WorldMap map;
   std::ostringstream warn;
-  parseTownMap("aaaaaa\n......\n", map);
+  parseTownMap("aaaaaa\n......\n", &map);
   parseBuildings("a store \"STORE\" 1.3 planks 1,1,1 2,2,2 2,1 S store porch\n",
-                 map, warn);
-  addPorches(map);
+                 &map, warn);
+  addPorches(&map);
   for (int x = 0; x < 6; ++x) {
     ASSERT_EQ(1u, map.overhangsAt(x, 1).size()) << x;
     EXPECT_NEAR(kPorchHeight, map.overhangsAt(x, 1)[0].bottom, 1e-9);
@@ -216,9 +216,9 @@ TEST(WorldFilesTest, BalconyPerUpperStoreyEveryFacing) {
   for (int i = 0; i < 3; ++i) {
     WorldMap map;
     std::ostringstream warn;
-    parseTownMap(".....\n.aaa.\n.aaa.\n.aaa.\n.....\n", map);
-    parseBuildings(lines[i], map, warn);
-    addPorches(map);
+    parseTownMap(".....\n.aaa.\n.aaa.\n.aaa.\n.....\n", &map);
+    parseBuildings(lines[i], &map, warn);
+    addPorches(&map);
     const std::vector<Overhang>& o = map.overhangsAt(frontX[i], frontY[i]);
     ASSERT_EQ(slabs[i], o.size()) << i;
     EXPECT_TRUE(o[0].rail);
@@ -230,12 +230,12 @@ TEST(WorldFilesTest, BalconyPerUpperStoreyEveryFacing) {
 TEST(WorldFilesTest, NoPorchWhereTheFrontIsBlocked) {
   WorldMap map;
   std::ostringstream warn;
-  parseTownMap("aaa\n###\n", map);
+  parseTownMap("aaa\n###\n", &map);
   parseBuildings(
       "a shed \"SHED\" 1.3 planks 1,1,1 2,2,2 1,1 S shed porch\n"
       "b ghost \"GHOST\" 1.3 planks 1,1,1 2,2,2 1,1 S ghost porch\n",
-      map, warn);
-  addPorches(map);
+      &map, warn);
+  addPorches(&map);
   EXPECT_TRUE(map.overhangsAt(1, 1).empty());
   EXPECT_TRUE(map.props().empty());
 }

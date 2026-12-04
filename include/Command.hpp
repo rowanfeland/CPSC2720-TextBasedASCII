@@ -21,8 +21,8 @@ class Command {
    * @brief Carries out the command.
    * @return The text to show the player (may be empty).
    */
-  virtual std::string execute(const ParsedCommand& cmd, Player& player,
-                              GameState& state) = 0;
+  virtual std::string execute(const ParsedCommand& cmd, Player* player,
+                              GameState* state) = 0;
 
   /** @brief One-line usage hint for the help screen. */
   virtual std::string getHelp() const = 0;

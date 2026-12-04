@@ -33,7 +33,7 @@ TEST(StandardRoomTest, ExitLookupNormalized) {
 TEST(StandardRoomTest, DefaultsAllowEntryAndExitMessage) {
   StandardRoom a("a", "A", "d", SceneKind::Indoor);
   std::string why;
-  EXPECT_TRUE(a.canEnter(why));
+  EXPECT_TRUE(a.canEnter(&why));
   EXPECT_EQ("You can't go that way.", a.noExitMessage("north"));
   EXPECT_EQ(SceneKind::Indoor, a.sceneKind());
   EXPECT_TRUE(a.itemsVisible());

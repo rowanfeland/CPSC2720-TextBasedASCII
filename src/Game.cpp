@@ -28,13 +28,13 @@ std::string upper(const std::string& s) {
 
 }  // namespace
 
-Game::Game(World& world, Player& player, GameState& state,
-           CommandRegistry& registry, const SceneLibrary& scenes,
+Game::Game(World* world, Player* player, GameState* state,
+           CommandRegistry* registry, const SceneLibrary& scenes,
            IDisplay& display, IInput& input, ColourMode mode)
-    : world_(world),
-      player_(player),
-      state_(state),
-      registry_(registry),
+    : world_(*world),
+      player_(*player),
+      state_(*state),
+      registry_(*registry),
       scenes_(scenes),
       display_(display),
       input_(input),
@@ -61,7 +61,7 @@ bool Game::processTurn(const std::string& line) {
     if (cmd == nullptr) {
       lastMessage_ = "I don't understand \"" + line + "\". Type help.";
     } else {
-      lastMessage_ = cmd->execute(parsed, player_, state_);
+      lastMessage_ = cmd->execute(parsed, &player_, &state_);
     }
   }
   return !state_.quitRequested();

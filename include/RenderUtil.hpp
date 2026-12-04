@@ -22,7 +22,7 @@ const double kNoWall = 1e9;
 double fogAmount(double dist);
 
 /** @brief Sets pixel (x, y) to c if nothing nearer than dist is there yet. */
-void plot(FrameBuffer& f, std::vector<double>& depth, int x, int y, double dist,
+void plot(FrameBuffer* f, std::vector<double>* depth, int x, int y, double dist,
           const Rgb& c);
 
 /**
@@ -47,8 +47,8 @@ struct BillboardView {
  * @brief Draws a sprite standing at `at` with its feet at height z, hidden
  * behind anything nearer (depth test), and records its depth.
  */
-void drawBillboard(const BillboardView& view, FrameBuffer& f,
-                   std::vector<double>& depth, const Sprite& sprite,
+void drawBillboard(const BillboardView& view, FrameBuffer* f,
+                   std::vector<double>* depth, const Sprite& sprite,
                    const Point2& at, double z);
 
 /**
@@ -57,7 +57,7 @@ void drawBillboard(const BillboardView& view, FrameBuffer& f,
  * keep one sharp sample. samples 1 draws straight into frame.
  */
 void supersample(
-    int samples, FrameBuffer& frame, std::vector<double>& depth,
-    const std::function<void(FrameBuffer&, std::vector<double>&, int)>& draw);
+    int samples, FrameBuffer* frame, std::vector<double>* depth,
+    const std::function<void(FrameBuffer*, std::vector<double>*, int)>& draw);
 
 #endif  // RENDERUTIL_HPP_INCLUDED

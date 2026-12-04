@@ -38,7 +38,7 @@ struct Sprite {
   int rowCount() const;
 
   /** @brief Colour at (col, row); false where see-through or outside. */
-  bool pixel(int col, int row, Rgb& out) const;
+  bool pixel(int col, int row, Rgb* out) const;
 };
 
 /**
@@ -47,7 +47,7 @@ struct Sprite {
  * also be "X = base 0.8" or "X = trim 1.0" (the building's colour, scaled).
  * @param why Set to the reason when the text is rejected.
  */
-bool parseSprite(const std::string& text, Sprite& out, std::string& why);
+bool parseSprite(const std::string& text, Sprite* out, std::string* why);
 
 /**
  * @brief Samples a texture that repeats across a surface.
@@ -59,6 +59,6 @@ bool parseSprite(const std::string& text, Sprite& out, std::string& why);
  * @return false where the pixel is see-through.
  */
 bool textureTexel(const Sprite& t, double u, double v, const Rgb& base,
-                  const Rgb& trim, Rgb& out);
+                  const Rgb& trim, Rgb* out);
 
 #endif  // SPRITE_HPP_INCLUDED

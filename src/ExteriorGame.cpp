@@ -116,14 +116,14 @@ std::vector<std::string> wrap(const std::string& text,
 
 }  // namespace
 
-ExteriorGame::ExteriorGame(const WorldMap& map, World& world, Player& player,
-                           GameState& state, CommandRegistry& registry,
+ExteriorGame::ExteriorGame(const WorldMap& map, World* world, Player* player,
+                           GameState* state, CommandRegistry* registry,
                            IKeyInput& keys, IScreen& screen, bool plain)
     : map_(map),
-      world_(world),
-      player_(player),
-      state_(state),
-      registry_(registry),
+      world_(*world),
+      player_(*player),
+      state_(*state),
+      registry_(*registry),
       keys_(keys),
       screen_(screen),
       plain_(plain),
@@ -268,13 +268,13 @@ std::string ExteriorGame::runCommand(const std::string& line) {
   if (command == nullptr) {
     return "I don't understand \"" + typed + "\". Type help.";
   }
-  return command->execute(cmd, player_, state_);
+  return command->execute(cmd, &player_, &state_);
 }
 
 void ExteriorGame::draw() {
   int cols = kMinCols;
   int rows = kMinRows;
-  screen_.size(cols, rows);
+  screen_.size(&cols, &rows);
   tooSmall_ = cols < kMinCols || rows < kMinRows;
   if (tooSmall_) {
     previous_ = FrameBuffer(0, 0);
@@ -297,7 +297,7 @@ void ExteriorGame::draw() {
     view.sky.horizon = kIndoorGloom;
     view.smoothing = smoothing;
     view.pixelAspect = aspect;
-    renderInterior(view, frame, depth_);
+    renderInterior(view, &frame, &depth_);
   } else {
     RenderInput in(map_, camera_);
     in.sky = sky;
@@ -307,7 +307,7 @@ void ExteriorGame::draw() {
     in.riding = horse_.isMounted();
     in.showHorse = !horse_.isMounted();
     in.horse = horse_.position();
-    renderView(in, frame, depth_);
+    renderView(in, &frame, &depth_);
   }
   std::string out;
   if (plain_) {
@@ -356,7 +356,7 @@ std::string ExteriorGame::enterDoor(const std::string& place) {
     return "That door won't open.";
   }
   std::string why;
-  if (!room->canEnter(why)) {
+  if (!room->canEnter(&why)) {
     return why;
   }
   const std::map<std::string, Interior>::const_iterator inside =
@@ -419,7 +419,7 @@ std::string ExteriorGame::runInside(const std::string& typed) {
     return "I don't understand \"" + typed + "\". Type help.";
   }
   const Room* before = player_.getCurrentRoom();
-  const std::string result = command->execute(cmd, player_, state_);
+  const std::string result = command->execute(cmd, &player_, &state_);
   if (player_.getCurrentRoom() != before &&
       isOutdoorRoom(player_.getCurrentRoom())) {
     return leaveBuilding();
@@ -443,7 +443,7 @@ void ExteriorGame::walkInside(double direction) {
   const double oldY = camera_.y();
   const double oldZ = z_;
   const int before = in.levelAt(z_);
-  in.walk(camera_, z_, direction * kWalkStep);
+  in.walk(&camera_, &z_, direction * kWalkStep);
   const int after = in.levelAt(z_);
   if (after != before) {
     changedFloor(before, after, oldX, oldY, oldZ);
@@ -464,7 +464,7 @@ void ExteriorGame::changedFloor(int from, int to, double oldX, double oldY,
   Room* room = roomOnFloor(to);
   if (room != player_.getCurrentRoom()) {
     std::string why;
-    if (!room->canEnter(why)) {
+    if (!room->canEnter(&why)) {
       camera_.setPosition(oldX, oldY);  // step back down off the landing
       z_ = oldZ;
       message_ = why;

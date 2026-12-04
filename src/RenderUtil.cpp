@@ -50,17 +50,17 @@ bool facesToward(char facing, int side, double rdx, double rdy) {
   }
 }
 
-void plot(FrameBuffer& f, std::vector<double>& depth, int x, int y, double dist,
+void plot(FrameBuffer* f, std::vector<double>* depth, int x, int y, double dist,
           const Rgb& c) {
-  const std::vector<double>::size_type at = cellIndex(x, y, f.width());
-  if (depth[at] > dist) {
-    f.set(x, y, c);
-    depth[at] = dist;
+  const std::vector<double>::size_type at = cellIndex(x, y, f->width());
+  if ((*depth)[at] > dist) {
+    f->set(x, y, c);
+    (*depth)[at] = dist;
   }
 }
 
-void drawBillboard(const BillboardView& view, FrameBuffer& f,
-                   std::vector<double>& depth, const Sprite& sprite,
+void drawBillboard(const BillboardView& view, FrameBuffer* f,
+                   std::vector<double>* depth, const Sprite& sprite,
                    const Point2& at, double z) {
   const Camera& cam = *view.cam;
   const double sx = at.x - cam.x();
@@ -72,7 +72,7 @@ void drawBillboard(const BillboardView& view, FrameBuffer& f,
   if (ty <= 0.1 || sprite.columns() == 0) {
     return;
   }
-  const int w = f.width();
+  const int w = f->width();
   const double scaleBy = view.focal / ty;
   const double sw = sprite.width * view.focalX / ty;
   const double sh = sprite.height * scaleBy;
@@ -83,14 +83,14 @@ void drawBillboard(const BillboardView& view, FrameBuffer& f,
   const int x0 = std::max(0, static_cast<int>(std::floor(left)));
   const int x1 = std::min(w, static_cast<int>(std::ceil(left + sw)));
   const int y0 = std::max(0, static_cast<int>(std::floor(top)));
-  const int y1 = std::min(f.height(), static_cast<int>(std::ceil(bottom)));
+  const int y1 = std::min(f->height(), static_cast<int>(std::ceil(bottom)));
   for (int x = x0; x < x1; ++x) {
     const int col = static_cast<int>((x + 0.5 - left) / sw * sprite.columns());
     for (int y = y0; y < y1; ++y) {
       const int row =
           static_cast<int>((y + 0.5 - top) / sh * sprite.rowCount());
       Rgb c;
-      if (sprite.pixel(col, row, c)) {
+      if (sprite.pixel(col, row, &c)) {
         plot(f, depth, x, y, ty, mix(scale(c, view.light), view.haze, fog));
       }
     }
@@ -98,10 +98,10 @@ void drawBillboard(const BillboardView& view, FrameBuffer& f,
 }
 
 void supersample(
-    int samples, FrameBuffer& frame, std::vector<double>& depth,
-    const std::function<void(FrameBuffer&, std::vector<double>&, int)>& draw) {
-  const int w = frame.width();
-  const int h = frame.height();
+    int samples, FrameBuffer* frame, std::vector<double>* depth,
+    const std::function<void(FrameBuffer*, std::vector<double>*, int)>& draw) {
+  const int w = frame->width();
+  const int h = frame->height();
   if (samples <= 1) {
     draw(frame, depth, 1);
     return;
@@ -109,8 +109,8 @@ void supersample(
   const int s = samples;
   FrameBuffer big(w * s, h * s);
   std::vector<double> bigDepth;
-  draw(big, bigDepth, s);
-  depth.assign(static_cast<std::vector<double>::size_type>(w) * h, kNoWall);
+  draw(&big, &bigDepth, s);
+  depth->assign(static_cast<std::vector<double>::size_type>(w) * h, kNoWall);
   const int n = s * s;
   for (int y = 0; y < h; ++y) {
     for (int x = 0; x < w; ++x) {
@@ -131,11 +131,12 @@ void supersample(
         }
       }
       if (isEdge(nearest, farthest)) {
-        frame.set(x, y, Rgb((r + n / 2) / n, (g + n / 2) / n, (b + n / 2) / n));
+        frame->set(x, y,
+                   Rgb((r + n / 2) / n, (g + n / 2) / n, (b + n / 2) / n));
       } else {
-        frame.set(x, y, big.get(x * s + s / 2, y * s + s / 2));
+        frame->set(x, y, big.get(x * s + s / 2, y * s + s / 2));
       }
-      depth[cellIndex(x, y, w)] = nearest;
+      (*depth)[cellIndex(x, y, w)] = nearest;
     }
   }
 }

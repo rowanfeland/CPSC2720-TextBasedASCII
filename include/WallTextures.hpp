@@ -35,7 +35,7 @@ double balconyFloor(int s);
  * @brief Colour of a balcony railing at (u, v), v measured from the top of
  * the balcony floor. False where the railing is see-through.
  */
-bool railTexel(double u, double v, Rgb& out);
+bool railTexel(double u, double v, Rgb* out);
 
 /**
  * @brief Colour of one point on a wall.
@@ -52,7 +52,7 @@ bool railTexel(double u, double v, Rgb& out);
  *                built-in look). Doors, windows and signs go on top of it.
  */
 Rgb wallTexel(const BuildingDef& b, double u, double v, bool facade, bool night,
-              bool& glows, const Sprite* texture = nullptr);
+              bool* glows, const Sprite* texture = nullptr);
 
 /** @brief Name of the texture file a wall style uses ("mine" uses "rock"). */
 std::string textureName(const std::string& style);

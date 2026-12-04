@@ -189,7 +189,7 @@ Rgb signTexel(const BuildingDef& b, double u, double v) {
 Rgb surface(const BuildingDef& b, const Sprite* texture, double u, double v,
             const Rgb& fallback) {
   Rgb c;
-  if (texture != nullptr && textureTexel(*texture, u, v, b.base, b.trim, c)) {
+  if (texture != nullptr && textureTexel(*texture, u, v, b.base, b.trim, &c)) {
     return c;
   }
   return fallback;
@@ -221,8 +221,8 @@ Rgb doorTexel(const BuildingDef& b, double fu, double v) {
 }
 
 /** Window texel, or false when (u, v) is not on a window. */
-bool windowTexel(const BuildingDef& b, double u, double v, bool night, Rgb& out,
-                 bool& glows) {
+bool windowTexel(const BuildingDef& b, double u, double v, bool night, Rgb* out,
+                 bool* glows) {
   if (b.style == "mine" || b.style == "well") {
     return false;
   }
@@ -241,16 +241,16 @@ bool windowTexel(const BuildingDef& b, double u, double v, bool night, Rgb& out,
       continue;
     }
     if (fu < 0.31 || fu > 0.69 || v < lo + 0.05 || v > hi - 0.05) {
-      out = b.trim;
+      *out = b.trim;
       return true;
     }
     if (night && hash3(static_cast<int>(std::floor(u)), i, b.letter) % 3 != 0) {
-      out = kLamp;
-      glows = true;
+      *out = kLamp;
+      *glows = true;
       return true;
     }
     const double glint = (fu - 0.31) + (v - lo) * 0.6;
-    out = (glint > 0.18 && glint < 0.24) ? kGlint : kGlass;
+    *out = (glint > 0.18 && glint < 0.24) ? kGlint : kGlass;
     return true;
   }
   return false;
@@ -258,19 +258,19 @@ bool windowTexel(const BuildingDef& b, double u, double v, bool night, Rgb& out,
 
 /** Inside walls: upright boards over a dark wainscot, windows on the front. */
 Rgb insideTexel(const BuildingDef& b, double u, double v, bool facade,
-                bool night, bool& glows, const Sprite* texture) {
+                bool night, bool* glows, const Sprite* texture) {
   const double fu = frac(u);
   if (facade && static_cast<int>(std::floor(u)) % 2 == 0 && fu > 0.25 &&
       fu < 0.75 && v > 0.4 && v < 0.78) {
     if (fu < 0.3 || fu > 0.7 || v < 0.45 || v > 0.73) {
       return b.trim;
     }
-    glows = !night;  // daylight through the glass
+    *glows = !night;  // daylight through the glass
     return night ? Rgb(22, 28, 48) : Rgb(214, 222, 228);
   }
   Rgb textured;
   if (texture != nullptr &&
-      textureTexel(*texture, u, v, b.base, b.trim, textured)) {
+      textureTexel(*texture, u, v, b.base, b.trim, &textured)) {
     return textured;
   }
   if (v < 0.05 || v > kRoomHeight - 0.05) {
@@ -300,7 +300,7 @@ Rgb exitTexel(const BuildingDef& b, double u, double v, const Sprite* texture) {
                : kDoor;
   }
   bool unused = false;
-  return insideTexel(b, u, v, false, false, unused, texture);
+  return insideTexel(b, u, v, false, false, &unused, texture);
 }
 
 }  // namespace
@@ -320,12 +320,12 @@ double balconyFloor(int s) {
   return kWindowBottom + kStoreyHeight * s - kBalconyDrop;
 }
 
-bool railTexel(double u, double v, Rgb& out) {
+bool railTexel(double u, double v, Rgb* out) {
   if (v < 0 || v >= kRailHeight) {
     return false;
   }
   if (v >= kRailHeight - 0.05 || frac(u * 6) < 0.16) {
-    out = kRailColour;
+    *out = kRailColour;
     return true;
   }
   return false;
@@ -362,8 +362,8 @@ bool fontInk(char c, int col, int row) {
 }
 
 Rgb wallTexel(const BuildingDef& b, double u, double v, bool facade, bool night,
-              bool& glows, const Sprite* texture) {
-  glows = false;
+              bool* glows, const Sprite* texture) {
+  *glows = false;
   if (b.style == "rock") {
     return surface(b, texture, u, v, rockTexel(b, u, v));
   }
@@ -397,7 +397,7 @@ Rgb wallTexel(const BuildingDef& b, double u, double v, bool facade, bool night,
     return doorTexel(b, frac(u), v);
   }
   Rgb window;
-  if (windowTexel(b, u, v, night, window, glows)) {
+  if (windowTexel(b, u, v, night, &window, glows)) {
     return window;
   }
   if (v < 0.1) {

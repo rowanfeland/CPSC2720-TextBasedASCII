@@ -18,49 +18,49 @@
  * sand; '@' marks the start (otherwise the first open tile is used).
  * @return false if there are no rows.
  */
-bool parseTownMap(const std::string& text, WorldMap& map);
+bool parseTownMap(const std::string& text, WorldMap* map);
 
 /**
  * @brief Reads buildings.txt and adds each good line.
  * @return Number of buildings added. Bad lines are reported on warn.
  */
-int parseBuildings(const std::string& text, WorldMap& map, std::ostream& warn);
+int parseBuildings(const std::string& text, WorldMap* map, std::ostream& warn);
 
 /**
  * @brief Reads zones.txt and adds each good line.
  * @return Number of zones added. Bad lines are reported on warn.
  */
-int parseZones(const std::string& text, WorldMap& map, std::ostream& warn);
+int parseZones(const std::string& text, WorldMap* map, std::ostream& warn);
 
 /**
  * @brief Reads props.txt ("sprite x y yes|no" per line) and adds each prop.
  * @return Number of props added. Bad lines are reported on warn.
  */
-int parseProps(const std::string& text, WorldMap& map, std::ostream& warn);
+int parseProps(const std::string& text, WorldMap* map, std::ostream& warn);
 
 /**
  * @brief Reads world.txt: "start_time HH:MM", "night_ends HH:MM",
  * "minutes_per_real_minute N". Unknown or bad lines are skipped.
  * @return Number of settings applied.
  */
-int parseSettings(const std::string& text, WorldMap& map, std::ostream& warn);
+int parseSettings(const std::string& text, WorldMap* map, std::ostream& warn);
 
 /**
  * @brief Checks a loaded world: doors on blocked tiles are turned off
  * (with a warning naming the building).
  */
-void validateWorld(WorldMap& map, std::ostream& warn);
+void validateWorld(WorldMap* map, std::ostream& warn);
 
 /**
  * @brief Builds porch roofs and balconies: for every building marked porch or
  * balcony, hangs slabs over each open tile in the row in front of its front
  * wall, and stands blocking posts along the outer edge (clear of the door).
  */
-void addPorches(WorldMap& map);
+void addPorches(WorldMap* map);
 
 /** @brief Records each building's front-wall span so its sign can be lettered.
  */
-void measureSigns(WorldMap& map);
+void measureSigns(WorldMap* map);
 
 /**
  * @brief Loads town.map, buildings.txt, zones.txt, props.txt and every .txt

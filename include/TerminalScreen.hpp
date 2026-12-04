@@ -16,7 +16,7 @@ class TerminalScreen : public IScreen {
   void write(const std::string& text) override;
 
   /** @brief Asks the terminal for its size. */
-  bool size(int& cols, int& rows) override;
+  bool size(int* cols, int* rows) override;
 };
 
 #endif  // TERMINALSCREEN_HPP_INCLUDED

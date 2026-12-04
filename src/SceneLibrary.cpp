@@ -58,7 +58,7 @@ bool SceneLibrary::loadFromDirectory(const std::string& path) {
       continue;
     }
     GreyImage img(1, 1);
-    if (!loadPgm(path + "/" + name, img)) {
+    if (!loadPgm(path + "/" + name, &img)) {
       continue;
     }
     if (img.width() == kSourceWidth && img.height() == kSourceHeight) {

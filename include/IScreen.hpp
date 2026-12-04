@@ -17,7 +17,7 @@ class IScreen {
   virtual void write(const std::string& text) = 0;
 
   /** @brief Current size in character cells; false if unknown. */
-  virtual bool size(int& cols, int& rows) = 0;
+  virtual bool size(int* cols, int* rows) = 0;
 };
 
 #endif  // ISCREEN_HPP_INCLUDED

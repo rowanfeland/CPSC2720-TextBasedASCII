@@ -42,7 +42,7 @@ class CommandRegistry {
   std::string helpText() const;
 
   /** @brief Registers the seven built-in commands and their shortcuts. */
-  static void registerDefaults(CommandRegistry& registry);
+  static void registerDefaults(CommandRegistry* registry);
 
  private:
   std::map<std::string, std::unique_ptr<Command>> commands_;

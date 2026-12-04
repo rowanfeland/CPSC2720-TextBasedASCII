@@ -31,7 +31,7 @@ const int kSunset = 19 * 60;
 const double kStarsFullBelow = 0.25;  // light level where stars are at full
 const double kStarsStartBelow = 0.6;  // light level where stars first appear
 
-bool toRgb(const std::string& s, Rgb& out) {
+bool toRgb(const std::string& s, Rgb* out) {
   int v[3];
   char comma1 = 0;
   char comma2 = 0;
@@ -40,11 +40,11 @@ bool toRgb(const std::string& s, Rgb& out) {
   if (in.fail() || comma1 != ',' || comma2 != ',' || !in.eof()) {
     return false;
   }
-  out = Rgb(v[0], v[1], v[2]);
+  *out = Rgb(v[0], v[1], v[2]);
   return true;
 }
 
-bool toMinute(const std::string& s, int& out) {
+bool toMinute(const std::string& s, int* out) {
   if (s.size() != 5 || s[2] != ':') {
     return false;
   }
@@ -58,13 +58,13 @@ bool toMinute(const std::string& s, int& out) {
   if (h > 23 || m > 59) {
     return false;
   }
-  out = h * 60 + m;
+  *out = h * 60 + m;
   return true;
 }
 
-bool toLight(const std::string& s, double& out) {
+bool toLight(const std::string& s, double* out) {
   std::istringstream in(s);
-  in >> out;
+  in >> *out;
   return !in.fail() && in.eof();
 }
 
@@ -94,9 +94,9 @@ int SkyModel::parse(const std::string& text, std::ostream& warn) {
       continue;
     }
     Key k;
-    if (!(fields >> top >> horizon >> light) || !toMinute(time, k.minute) ||
-        !toRgb(top, k.top) || !toRgb(horizon, k.horizon) ||
-        !toLight(light, k.light)) {
+    if (!(fields >> top >> horizon >> light) || !toMinute(time, &k.minute) ||
+        !toRgb(top, &k.top) || !toRgb(horizon, &k.horizon) ||
+        !toLight(light, &k.light)) {
       warn << "sky.txt line " << lineNo
            << " skipped: expected HH:MM r,g,b r,g,b light\n";
       continue;

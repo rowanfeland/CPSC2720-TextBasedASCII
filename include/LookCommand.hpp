@@ -12,8 +12,8 @@
 /** @brief "look" or "look <thing>": describes the room or examines an item. */
 class LookCommand : public Command {
  public:
-  std::string execute(const ParsedCommand& cmd, Player& player,
-                      GameState& state) override;
+  std::string execute(const ParsedCommand& cmd, Player* player,
+                      GameState* state) override;
   std::string getHelp() const override;
 };
 

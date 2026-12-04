@@ -48,7 +48,7 @@ class TerminalPainter {
    * bg (the rest) to the two colours that match the pixels best.
    * @return The UTF-8 quadrant character.
    */
-  static const char* quadCell(const Rgb px[4], Rgb& fg, Rgb& bg);
+  static const char* quadCell(const Rgb px[4], Rgb* fg, Rgb* bg);
 };
 
 #endif  // TERMINALPAINTER_HPP_INCLUDED

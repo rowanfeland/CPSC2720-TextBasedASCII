@@ -45,7 +45,7 @@ bool isSkippable(const std::string& line) {
 }
 
 /** Splits on whitespace; "double quoted" text is one token. */
-bool tokenize(const std::string& line, std::vector<std::string>& out) {
+bool tokenize(const std::string& line, std::vector<std::string>* out) {
   std::string::size_type i = 0;
   while (i < line.size()) {
     if (std::isspace(static_cast<unsigned char>(line[i]))) {
@@ -55,7 +55,7 @@ bool tokenize(const std::string& line, std::vector<std::string>& out) {
       if (close == std::string::npos) {
         return false;
       }
-      out.push_back(line.substr(i + 1, close - i - 1));
+      out->push_back(line.substr(i + 1, close - i - 1));
       i = close + 1;
     } else {
       std::string::size_type end = i;
@@ -63,104 +63,104 @@ bool tokenize(const std::string& line, std::vector<std::string>& out) {
              !std::isspace(static_cast<unsigned char>(line[end]))) {
         ++end;
       }
-      out.push_back(line.substr(i, end - i));
+      out->push_back(line.substr(i, end - i));
       i = end;
     }
   }
   return true;
 }
 
-bool toInt(const std::string& s, int& out) {
+bool toInt(const std::string& s, int* out) {
   std::istringstream in(s);
-  in >> out;
+  in >> *out;
   return !in.fail() && in.eof();
 }
 
-bool toDouble(const std::string& s, double& out) {
+bool toDouble(const std::string& s, double* out) {
   std::istringstream in(s);
-  in >> out;
+  in >> *out;
   return !in.fail() && in.eof();
 }
 
-bool toInts(const std::string& s, std::vector<int>& out, std::size_t count) {
+bool toInts(const std::string& s, std::vector<int>* out, std::size_t count) {
   std::istringstream in(s);
   std::string part;
-  out.clear();
+  out->clear();
   while (std::getline(in, part, ',')) {
     int v = 0;
-    if (!toInt(part, v)) {
+    if (!toInt(part, &v)) {
       return false;
     }
-    out.push_back(v);
+    out->push_back(v);
   }
-  return out.size() == count;
+  return out->size() == count;
 }
 
-bool toRgb(const std::string& s, Rgb& out) {
+bool toRgb(const std::string& s, Rgb* out) {
   std::vector<int> v;
-  if (!toInts(s, v, 3)) {
+  if (!toInts(s, &v, 3)) {
     return false;
   }
-  out = Rgb(v[0], v[1], v[2]);
+  *out = Rgb(v[0], v[1], v[2]);
   return true;
 }
 
-bool parseBuildingLine(const std::string& line, BuildingDef& b,
-                       std::string& why) {
+bool parseBuildingLine(const std::string& line, BuildingDef* b,
+                       std::string* why) {
   std::vector<std::string> t;
-  if (!tokenize(line, t)) {
-    why = "unclosed quote";
+  if (!tokenize(line, &t)) {
+    *why = "unclosed quote";
     return false;
   }
   bool extrasOk = t.size() >= 10 && t.size() <= 12;
   for (std::vector<std::string>::size_type i = 10; extrasOk && i < t.size();
        ++i) {
     if (t[i] == "balcony") {
-      b.balcony = true;
+      b->balcony = true;
     } else if (t[i] == "porch") {
-      b.porch = true;
+      b->porch = true;
     } else {
       extrasOk = false;
     }
   }
   if (!extrasOk) {
-    why = "expected 10 fields, optionally followed by: balcony, porch";
+    *why = "expected 10 fields, optionally followed by: balcony, porch";
     return false;
   }
   if (t[0].size() != 1 || t[0][0] < 'a' || t[0][0] > 'z') {
-    why = "letter must be one lower-case letter";
+    *why = "letter must be one lower-case letter";
     return false;
   }
   std::vector<int> door;
-  if (!toDouble(t[3], b.height) || b.height <= 0) {
-    why = "bad height";
+  if (!toDouble(t[3], &b->height) || b->height <= 0) {
+    *why = "bad height";
     return false;
   }
-  if (!toRgb(t[5], b.base) || !toRgb(t[6], b.trim)) {
-    why = "colours must look like 150,88,62";
+  if (!toRgb(t[5], &b->base) || !toRgb(t[6], &b->trim)) {
+    *why = "colours must look like 150,88,62";
     return false;
   }
-  if (!toInts(t[7], door, 2)) {
-    why = "door must look like 6,15";
+  if (!toInts(t[7], &door, 2)) {
+    *why = "door must look like 6,15";
     return false;
   }
   if (t[8].size() != 1 ||
       std::string("NSEW").find(t[8][0]) == std::string::npos) {
-    why = "facing must be N, S, E or W";
+    *why = "facing must be N, S, E or W";
     return false;
   }
-  b.letter = t[0][0];
-  b.id = t[1];
-  b.label = t[2];
-  b.style = t[4];
-  b.doorX = door[0];
-  b.doorY = door[1];
-  b.facing = t[8][0];
-  b.roomId = t[9];
+  b->letter = t[0][0];
+  b->id = t[1];
+  b->label = t[2];
+  b->style = t[4];
+  b->doorX = door[0];
+  b->doorY = door[1];
+  b->facing = t[8][0];
+  b->roomId = t[9];
   return true;
 }
 
-bool parseZoneLine(const std::string& line, Zone& z) {
+bool parseZoneLine(const std::string& line, Zone* z) {
   std::istringstream in(line);
   std::string id;
   std::string n[4];
@@ -169,20 +169,20 @@ bool parseZoneLine(const std::string& line, Zone& z) {
   }
   int v[4];
   for (int i = 0; i < 4; ++i) {
-    if (!toInt(n[i], v[i])) {
+    if (!toInt(n[i], &v[i])) {
       return false;
     }
   }
   std::string rest;
   std::getline(in, rest);
   const std::string::size_type first = rest.find_first_not_of(" \t");
-  z.roomId = id;
-  z.area = Rect(v[0], v[1], v[2] - v[0] + 1, v[3] - v[1] + 1);
-  z.description = first == std::string::npos ? "" : rest.substr(first);
+  z->roomId = id;
+  z->area = Rect(v[0], v[1], v[2] - v[0] + 1, v[3] - v[1] + 1);
+  z->description = first == std::string::npos ? "" : rest.substr(first);
   return true;
 }
 
-bool parsePropLine(const std::string& line, Prop& p) {
+bool parsePropLine(const std::string& line, Prop* p) {
   std::istringstream in(line);
   std::string name;
   std::string x;
@@ -192,31 +192,31 @@ bool parsePropLine(const std::string& line, Prop& p) {
   if (!(in >> name >> x >> y >> blocking) || (in >> extra)) {
     return false;
   }
-  if (!toDouble(x, p.pos.x) || !toDouble(y, p.pos.y)) {
+  if (!toDouble(x, &p->pos.x) || !toDouble(y, &p->pos.y)) {
     return false;
   }
   if (blocking != "yes" && blocking != "no") {
     return false;
   }
-  p.sprite = name;
-  p.blocking = blocking == "yes";
+  p->sprite = name;
+  p->blocking = blocking == "yes";
   return true;
 }
 
-bool readFile(const std::string& path, std::string& out) {
+bool readFile(const std::string& path, std::string* out) {
   std::ifstream in(path.c_str(), std::ios::binary);
   if (!in) {
     return false;
   }
   std::ostringstream buffer;
   buffer << in.rdbuf();
-  out = buffer.str();
+  *out = buffer.str();
   return true;
 }
 
 }  // namespace
 
-bool parseTownMap(const std::string& text, WorldMap& map) {
+bool parseTownMap(const std::string& text, WorldMap* map) {
   std::vector<std::string> rows = splitLines(text);
   while (!rows.empty() && rows.back().empty()) {
     rows.pop_back();
@@ -236,7 +236,7 @@ bool parseTownMap(const std::string& text, WorldMap& map) {
     for (std::string::size_type x = 0; x < width; ++x) {
       const char c = rows[y][x];
       if (c == '@') {
-        map.setStart(Point2(x + 0.5, y + 0.5));
+        map->setStart(Point2(x + 0.5, y + 0.5));
         found = true;
       }
       const bool open = c != '#' && c != 'F' && !(c >= 'a' && c <= 'z');
@@ -246,14 +246,14 @@ bool parseTownMap(const std::string& text, WorldMap& map) {
       }
     }
   }
-  map.setTiles(rows);
+  map->setTiles(rows);
   if (!found) {
-    map.setStart(firstOpen);
+    map->setStart(firstOpen);
   }
   return true;
 }
 
-int parseBuildings(const std::string& text, WorldMap& map, std::ostream& warn) {
+int parseBuildings(const std::string& text, WorldMap* map, std::ostream& warn) {
   const std::vector<std::string> lines = splitLines(text);
   int added = 0;
   for (std::vector<std::string>::size_type i = 0; i < lines.size(); ++i) {
@@ -262,8 +262,8 @@ int parseBuildings(const std::string& text, WorldMap& map, std::ostream& warn) {
     }
     BuildingDef b;
     std::string why;
-    if (parseBuildingLine(lines[i], b, why)) {
-      map.addBuilding(b);
+    if (parseBuildingLine(lines[i], &b, &why)) {
+      map->addBuilding(b);
       ++added;
     } else {
       warn << "buildings.txt line " << (i + 1) << " skipped: " << why << "\n";
@@ -272,7 +272,7 @@ int parseBuildings(const std::string& text, WorldMap& map, std::ostream& warn) {
   return added;
 }
 
-int parseZones(const std::string& text, WorldMap& map, std::ostream& warn) {
+int parseZones(const std::string& text, WorldMap* map, std::ostream& warn) {
   const std::vector<std::string> lines = splitLines(text);
   int added = 0;
   for (std::vector<std::string>::size_type i = 0; i < lines.size(); ++i) {
@@ -280,8 +280,8 @@ int parseZones(const std::string& text, WorldMap& map, std::ostream& warn) {
       continue;
     }
     Zone z;
-    if (parseZoneLine(lines[i], z)) {
-      map.addZone(z);
+    if (parseZoneLine(lines[i], &z)) {
+      map->addZone(z);
       ++added;
     } else {
       warn << "zones.txt line " << (i + 1)
@@ -291,7 +291,7 @@ int parseZones(const std::string& text, WorldMap& map, std::ostream& warn) {
   return added;
 }
 
-int parseProps(const std::string& text, WorldMap& map, std::ostream& warn) {
+int parseProps(const std::string& text, WorldMap* map, std::ostream& warn) {
   const std::vector<std::string> lines = splitLines(text);
   int added = 0;
   for (std::vector<std::string>::size_type i = 0; i < lines.size(); ++i) {
@@ -299,8 +299,8 @@ int parseProps(const std::string& text, WorldMap& map, std::ostream& warn) {
       continue;
     }
     Prop p;
-    if (parsePropLine(lines[i], p)) {
-      map.addProp(p);
+    if (parsePropLine(lines[i], &p)) {
+      map->addProp(p);
       ++added;
     } else {
       warn << "props.txt line " << (i + 1)
@@ -314,7 +314,7 @@ namespace {
 
 /** Reads every .txt picture in dir as a sprite (or, if textures, a texture). */
 void loadPictures(const std::string& dir, const std::string& label,
-                  bool textures, WorldMap& map, std::ostream& warn) {
+                  bool textures, WorldMap* map, std::ostream& warn) {
   DIR* folder = opendir(dir.c_str());
   if (folder == nullptr) {
     warn << "Missing " << label << " folder " << dir << "\n";
@@ -331,11 +331,11 @@ void loadPictures(const std::string& dir, const std::string& label,
     Sprite sprite;
     std::string why;
     const std::string name = file.substr(0, file.size() - ext.size());
-    if (readFile(dir + "/" + file, text) && parseSprite(text, sprite, why)) {
+    if (readFile(dir + "/" + file, &text) && parseSprite(text, &sprite, &why)) {
       if (textures) {
-        map.addTexture(name, sprite);
+        map->addTexture(name, sprite);
       } else {
-        map.addSprite(name, sprite);
+        map->addSprite(name, sprite);
       }
     } else {
       warn << label << "/" << file << " skipped: " << why << "\n";
@@ -348,21 +348,21 @@ void loadPictures(const std::string& dir, const std::string& label,
 
 namespace {
 
-bool toClockTime(const std::string& s, int& out) {
+bool toClockTime(const std::string& s, int* out) {
   if (s.size() != 5 || s[2] != ':') {
     return false;
   }
   int h = 0;
   int m = 0;
-  if (!toInt(s.substr(0, 2), h) || !toInt(s.substr(3, 2), m) || h < 0 ||
+  if (!toInt(s.substr(0, 2), &h) || !toInt(s.substr(3, 2), &m) || h < 0 ||
       h > 23 || m < 0 || m > 59) {
     return false;
   }
-  out = h * 60 + m;
+  *out = h * 60 + m;
   return true;
 }
 
-bool applySetting(const std::string& line, WorldSettings& s) {
+bool applySetting(const std::string& line, WorldSettings* s) {
   std::istringstream in(line);
   std::string name;
   std::string value;
@@ -371,25 +371,25 @@ bool applySetting(const std::string& line, WorldSettings& s) {
     return false;
   }
   if (name == "start_time") {
-    return toClockTime(value, s.startMinutes);
+    return toClockTime(value, &s->startMinutes);
   }
   if (name == "night_ends") {
-    return toClockTime(value, s.nightEndsMinutes);
+    return toClockTime(value, &s->nightEndsMinutes);
   }
   if (name == "pixels" && (value == "quadrant" || value == "half")) {
-    s.quadrantPixels = value == "quadrant";
+    s->quadrantPixels = value == "quadrant";
     return true;
   }
   if (name == "smooth_edges" && (value == "yes" || value == "no")) {
-    s.smoothEdges = value == "yes";
+    s->smoothEdges = value == "yes";
     return true;
   }
   if (name == "minutes_per_real_minute") {
     double speed = 0;
-    if (!toDouble(value, speed) || speed <= 0) {
+    if (!toDouble(value, &speed) || speed <= 0) {
       return false;
     }
-    s.minutesPerRealMinute = speed;
+    s->minutesPerRealMinute = speed;
     return true;
   }
   return false;
@@ -397,16 +397,16 @@ bool applySetting(const std::string& line, WorldSettings& s) {
 
 }  // namespace
 
-int parseSettings(const std::string& text, WorldMap& map, std::ostream& warn) {
+int parseSettings(const std::string& text, WorldMap* map, std::ostream& warn) {
   const std::vector<std::string> lines = splitLines(text);
-  WorldSettings settings = map.settings();
+  WorldSettings settings = map->settings();
   int applied = 0;
   for (std::vector<std::string>::size_type i = 0; i < lines.size(); ++i) {
     if (isSkippable(lines[i])) {
       continue;
     }
     WorldSettings attempt = settings;
-    if (applySetting(lines[i], attempt)) {
+    if (applySetting(lines[i], &attempt)) {
       settings = attempt;
       ++applied;
     } else {
@@ -416,18 +416,18 @@ int parseSettings(const std::string& text, WorldMap& map, std::ostream& warn) {
               "smooth_edges yes|no\n";
     }
   }
-  map.setSettings(settings);
+  map->setSettings(settings);
   return applied;
 }
 
-void validateWorld(WorldMap& map, std::ostream& warn) {
-  const std::vector<BuildingDef>& buildings = map.buildings();
+void validateWorld(WorldMap* map, std::ostream& warn) {
+  const std::vector<BuildingDef>& buildings = map->buildings();
   for (std::vector<BuildingDef>::size_type i = 0; i < buildings.size(); ++i) {
     const BuildingDef& b = buildings[i];
-    if (map.isBlocked(b.doorX + 0.5, b.doorY + 0.5)) {
+    if (map->isBlocked(b.doorX + 0.5, b.doorY + 0.5)) {
       warn << "buildings.txt: the door of " << b.id << " (" << b.doorX << ","
            << b.doorY << ") is on a blocked tile, so it can't be entered.\n";
-      map.disableDoor(i);
+      map->disableDoor(i);
     }
   }
 }
@@ -444,18 +444,18 @@ bool openTile(const WorldMap& map, int x, int y) {
 }
 
 /** Slabs for one tile in front of b. Returns the highest slab's underside. */
-double hangSlabs(WorldMap& map, const BuildingDef& b, int x, int y) {
+double hangSlabs(WorldMap* map, const BuildingDef& b, int x, int y) {
   double highest = 0;
   if (b.balcony) {
     for (int s = 1; s < storeyCount(b); ++s) {
       const Overhang o = {balconyFloor(s), 0.06, true};
-      map.addOverhang(x, y, o);
+      map->addOverhang(x, y, o);
       highest = std::max(highest, o.bottom);
     }
   }
   if (b.porch && highest == 0) {
     const Overhang o = {kPorchHeight, 0.06, false};
-    map.addOverhang(x, y, o);
+    map->addOverhang(x, y, o);
     highest = o.bottom;
   }
   return highest;
@@ -463,11 +463,11 @@ double hangSlabs(WorldMap& map, const BuildingDef& b, int x, int y) {
 
 }  // namespace
 
-void addPorches(WorldMap& map) {
-  const std::vector<BuildingDef> buildings = map.buildings();
+void addPorches(WorldMap* map) {
+  const std::vector<BuildingDef> buildings = map->buildings();
   for (std::vector<BuildingDef>::size_type i = 0; i < buildings.size(); ++i) {
     const BuildingDef& b = buildings[i];
-    const Rect fp = map.footprint(b.letter);
+    const Rect fp = map->footprint(b.letter);
     if (!(b.porch || b.balcony) || fp.width == 0) {
       continue;
     }
@@ -498,7 +498,7 @@ void addPorches(WorldMap& map) {
     for (int a = start; a < start + length; ++a) {
       const int x = alongX ? a : row;
       const int y = alongX ? row : a;
-      if (openTile(map, x, y)) {
+      if (openTile(*map, x, y)) {
         highest = std::max(highest, hangSlabs(map, b, x, y));
       }
     }
@@ -511,7 +511,7 @@ void addPorches(WorldMap& map) {
     post.rows.push_back("P");
     post.palette['P'] = kRailColour;
     const std::string name = std::string("porch_post_") + b.letter;
-    map.addSprite(name, post);
+    map->addSprite(name, post);
     const double door = (alongX ? b.doorX : b.doorY) + 0.5;
     std::vector<double> spots;
     spots.push_back(start + kPostInset);
@@ -523,7 +523,7 @@ void addPorches(WorldMap& map) {
     for (std::vector<double>::size_type k = 0; k < spots.size(); ++k) {
       const int cell = static_cast<int>(std::floor(spots[k]));
       const bool onSlab =
-          alongX ? openTile(map, cell, row) : openTile(map, row, cell);
+          alongX ? openTile(*map, cell, row) : openTile(*map, row, cell);
       if (!onSlab || std::fabs(spots[k] - door) < kDoorClearance) {
         continue;
       }
@@ -531,56 +531,56 @@ void addPorches(WorldMap& map) {
       p.sprite = name;
       p.pos = alongX ? Point2(spots[k], edge) : Point2(edge, spots[k]);
       p.blocking = true;
-      map.addProp(p);
+      map->addProp(p);
     }
   }
 }
 
-void measureSigns(WorldMap& map) {
-  const std::vector<BuildingDef>& buildings = map.buildings();
+void measureSigns(WorldMap* map) {
+  const std::vector<BuildingDef>& buildings = map->buildings();
   for (std::vector<BuildingDef>::size_type i = 0; i < buildings.size(); ++i) {
-    const Rect fp = map.footprint(buildings[i].letter);
+    const Rect fp = map->footprint(buildings[i].letter);
     const bool alongX =
         buildings[i].facing == 'N' || buildings[i].facing == 'S';
-    map.setSignSpan(i, alongX ? fp.x : fp.y, alongX ? fp.width : fp.height);
+    map->setSignSpan(i, alongX ? fp.x : fp.y, alongX ? fp.width : fp.height);
   }
 }
 
 WorldMap loadWorld(const std::string& dir, std::ostream& warn) {
   WorldMap map;
   std::string text;
-  if (!readFile(dir + "/town.map", text) || !parseTownMap(text, map)) {
+  if (!readFile(dir + "/town.map", &text) || !parseTownMap(text, &map)) {
     warn << "World files not found in " << dir
          << "; using a small built-in street.\n";
     return defaultWorld();
   }
-  if (readFile(dir + "/buildings.txt", text)) {
-    parseBuildings(text, map, warn);
+  if (readFile(dir + "/buildings.txt", &text)) {
+    parseBuildings(text, &map, warn);
   } else {
     warn << "Missing " << dir << "/buildings.txt\n";
   }
-  if (readFile(dir + "/zones.txt", text)) {
-    parseZones(text, map, warn);
+  if (readFile(dir + "/zones.txt", &text)) {
+    parseZones(text, &map, warn);
   } else {
     warn << "Missing " << dir << "/zones.txt\n";
   }
-  if (readFile(dir + "/props.txt", text)) {
-    parseProps(text, map, warn);
+  if (readFile(dir + "/props.txt", &text)) {
+    parseProps(text, &map, warn);
   } else {
     warn << "Missing " << dir << "/props.txt\n";
   }
-  loadPictures(dir + "/sprites", "sprites", false, map, warn);
-  loadPictures(dir + "/textures", "textures", true, map, warn);
-  validateWorld(map, warn);
-  addPorches(map);
-  measureSigns(map);
+  loadPictures(dir + "/sprites", "sprites", false, &map, warn);
+  loadPictures(dir + "/textures", "textures", true, &map, warn);
+  validateWorld(&map, warn);
+  addPorches(&map);
+  measureSigns(&map);
   if (map.isBlocked(map.start().x, map.start().y)) {
     warn << "The start in " << dir
          << "/town.map is blocked; using a small built-in street.\n";
     return defaultWorld();
   }
-  if (readFile(dir + "/world.txt", text)) {
-    parseSettings(text, map, warn);
+  if (readFile(dir + "/world.txt", &text)) {
+    parseSettings(text, &map, warn);
   } else {
     warn << "Missing " << dir << "/world.txt\n";
   }
@@ -595,7 +595,7 @@ WorldMap loadWorld(const std::string& dir, std::ostream& warn) {
 
 WorldMap defaultWorld() {
   WorldMap map;
-  parseTownMap(kDefaultMap, map);
+  parseTownMap(kDefaultMap, &map);
   Zone street;
   street.roomId = "main_street";
   street.area = Rect(0, 0, map.width(), map.height());
