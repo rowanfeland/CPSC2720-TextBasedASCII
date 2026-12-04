@@ -1,0 +1,84 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build project (host)",
+            "type": "shell",
+            "command": "make project",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$gcc"
+        },
+        {
+            "label": "Start Docker development container",
+            "type": "shell",
+            "command": "make docker_start",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": []
+        },
+        {
+            "label": "Build project (Docker)",
+            "type": "shell",
+            "command": "make docker_debug",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$gcc"
+        },
+        {
+            "label": "Build tests (host)",
+            "type": "shell",
+            "command": "make test_project",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$gcc"
+        },
+        {
+            "label": "Build tests (Docker)",
+            "type": "shell",
+            "command": "make docker_debug_tests",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$gcc"
+        },
+        {
+            "label": "Run project (host)",
+            "type": "shell",
+            "command": "make project && ./project",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$gcc"
+        },
+        {
+            "label": "Run project (Docker)",
+            "type": "shell",
+            "command": "make docker_run",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": []
+        },
+        {
+            "label": "Run tests (host)",
+            "type": "shell",
+            "command": "make test_project && ./test_project",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$gcc",
+            "group": "test"
+        },
+        {
+            "label": "Run tests (Docker)",
+            "type": "shell",
+            "command": "make docker_tests",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": [],
+            "group": "test"
+        },
+        {
+            "label": "Coverage (host)",
+            "type": "shell",
+            "command": "make coverage",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": []
+        },
+        {
+            "label": "Coverage (Docker)",
+            "type": "shell",
+            "command": "make docker_coverage",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": []
+        }
+    ]
+}
