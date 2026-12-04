@@ -46,6 +46,15 @@ TEST(GameTest, StartsOnDesertRoad) {
   EXPECT_NE(std::string::npos, h.display.all().find("DESERT ROAD"));
 }
 
+TEST(GameTest, WalkIntoSaloonTakeCup) {
+  Harness h;
+  Player p = h.play({"w", "enter saloon", "take cup", "i", "quit"});
+  EXPECT_NE(std::string::npos, h.display.all().find("Taken: tin cup."));
+  EXPECT_NE(std::string::npos,
+            h.display.all().find("You are carrying tin cup."));
+  EXPECT_EQ(1, p.getInventory().size());
+}
+
 TEST(GameTest, LeaveReturnsToMainStreet) {
   Harness h;
   Player p = h.play({"w", "enter saloon", "leave", "quit"});

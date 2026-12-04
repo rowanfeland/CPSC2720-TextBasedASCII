@@ -7,6 +7,7 @@
 
 #include "Command.hpp"
 #include "Commands.hpp"
+#include "ItemCommands.hpp"
 #include "LookCommand.hpp"
 #include "TextUtil.hpp"
 
@@ -56,6 +57,12 @@ void CommandRegistry::registerDefaults(CommandRegistry* registry) {
   registry->registerCommand("go", std::unique_ptr<Command>(new GoCommand()));
   registry->registerCommand("look",
                             std::unique_ptr<Command>(new LookCommand()));
+  registry->registerCommand("take",
+                            std::unique_ptr<Command>(new TakeCommand()));
+  registry->registerCommand("drop",
+                            std::unique_ptr<Command>(new DropCommand()));
+  registry->registerCommand("inventory",
+                            std::unique_ptr<Command>(new InventoryCommand()));
   registry->registerCommand(
       "help", std::unique_ptr<Command>(new HelpCommand(*registry)));
   registry->registerCommand("quit",
