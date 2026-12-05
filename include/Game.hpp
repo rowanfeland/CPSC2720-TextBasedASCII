@@ -33,8 +33,8 @@ class Game {
    * @param mode Grey pixels or plain characters.
    */
   Game(World* world, Player* player, GameState* state,
-       CommandRegistry* registry, const SceneLibrary& scenes, IDisplay& display,
-       IInput& input, ColourMode mode);
+       CommandRegistry* registry, const SceneLibrary& scenes, IDisplay* display,
+       IInput* input, ColourMode mode);
 
   /** @brief Plays until the player quits or input ends. */
   void run();
