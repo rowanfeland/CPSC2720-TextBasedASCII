@@ -102,7 +102,7 @@ struct Harness {
   ExteriorGame* play(const std::vector<Key>& keys, bool plain = false) {
     keySource.reset(new FakeKeys(keys));
     game.reset(new ExteriorGame(map, world.get(), &player, &state, &registry,
-                                *keySource, screen, plain));
+                                keySource.get(), &screen, plain));
     game->run();
     return game.get();
   }
@@ -285,7 +285,7 @@ TEST(ExteriorGameTest, RealTimeMovesTheClock) {
   SteppingTime time(2.0);  // 2 real seconds per tick
   h.keySource.reset(new FakeKeys(repeat(KeyType::None, 10)));
   ExteriorGame g(h.map, h.world.get(), &h.player, &h.state, &h.registry,
-                 *h.keySource, h.screen, false);
+                 h.keySource.get(), &h.screen, false);
   g.setTimeSource(&time);
   g.run();
   // 30 game minutes per real minute: 2 s -> 1 game minute, 10 ticks.
@@ -316,7 +316,7 @@ TEST(ExteriorGameTest, RealTimeStopsAtFour) {
   SteppingTime time(600.0);  // 10 real minutes per tick = 5 game hours
   h.keySource.reset(new FakeKeys(repeat(KeyType::None, 6)));
   ExteriorGame g(h.map, h.world.get(), &h.player, &h.state, &h.registry,
-                 *h.keySource, h.screen, false);
+                 h.keySource.get(), &h.screen, false);
   g.setTimeSource(&time);
   g.run();
   EXPECT_EQ("04:00", g.clock().format());
@@ -438,7 +438,8 @@ TEST(ExteriorGameTest, LockedDoorStaysShut) {
   Player player(vault, 6);
   FakeKeys keys(join(typed("dismount"), typed("enter")));
   FakeScreen screen(100, 30);
-  ExteriorGame g(map, &world, &player, &state, &registry, keys, screen, false);
+  ExteriorGame g(map, &world, &player, &state, &registry, &keys,
+                 &screen, false);
   g.run();
   EXPECT_EQ("The door is locked. You need a key.", g.lastMessage());
   EXPECT_FALSE(g.isInside());
@@ -511,7 +512,7 @@ struct HotelHarness {
     keys.reset(
         new FakeKeys(join(join(typed("dismount"), typed("enter")), more)));
     game.reset(new ExteriorGame(map, world.get(), &player, &state, &registry,
-                                *keys, screen, false));
+                                keys.get(), &screen, false));
     if (interior != nullptr) {
       Interior in;
       std::ostringstream warn;
