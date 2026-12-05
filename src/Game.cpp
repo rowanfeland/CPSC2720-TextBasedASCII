@@ -30,14 +30,14 @@ std::string upper(const std::string& s) {
 
 Game::Game(World* world, Player* player, GameState* state,
            CommandRegistry* registry, const SceneLibrary& scenes,
-           IDisplay& display, IInput& input, ColourMode mode)
+           IDisplay* display, IInput* input, ColourMode mode)
     : world_(*world),
       player_(*player),
       state_(*state),
       registry_(*registry),
       scenes_(scenes),
-      display_(display),
-      input_(input),
+      display_(*display),
+      input_(*input),
       mode_(mode) {}
 
 void Game::run() {
