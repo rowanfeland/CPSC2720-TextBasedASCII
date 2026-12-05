@@ -55,8 +55,8 @@ class ExteriorGame {
    * @param plain True to draw density characters instead of colour.
    */
   ExteriorGame(const WorldMap& map, World* world, Player* player,
-               GameState* state, CommandRegistry* registry, IKeyInput& keys,
-               IScreen& screen, bool plain);
+               GameState* state, CommandRegistry* registry, IKeyInput* keys,
+               IScreen* screen, bool plain);
 
   /** @brief Draws, then handles keys until the player quits or input ends. */
   void run();

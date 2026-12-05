@@ -118,14 +118,14 @@ std::vector<std::string> wrap(const std::string& text,
 
 ExteriorGame::ExteriorGame(const WorldMap& map, World* world, Player* player,
                            GameState* state, CommandRegistry* registry,
-                           IKeyInput& keys, IScreen& screen, bool plain)
+                           IKeyInput* keys, IScreen* screen, bool plain)
     : map_(map),
       world_(*world),
       player_(*player),
       state_(*state),
       registry_(*registry),
-      keys_(keys),
-      screen_(screen),
+      keys_(*keys),
+      screen_(*screen),
       plain_(plain),
       camera_(map.start().x, map.start().y, kPi),
       horse_(map.start(), true),
